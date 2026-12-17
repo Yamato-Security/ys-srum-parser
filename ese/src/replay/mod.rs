@@ -41,8 +41,8 @@ use crate::log::{LogPosition, Timestamp};
 /// Limits on a replay.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ReplayOptions {
-    /// The most bytes of changed pages to hold (default 1 GiB); a replay
-    /// that needs more is refused.
+    /// Limit on changed pages in memory and, independently, on additional
+    /// bytes at the end of a recovered file (default 1 GiB for each).
     pub max_overlay_bytes: usize,
     /// The most log records to replay (default 50 million).
     pub max_records: u64,

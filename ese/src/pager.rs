@@ -110,7 +110,9 @@ impl<'a> Pages<'a> {
             return Ok(Page::new(number, bytes, self.extended, self.revision));
         }
         // Checked: on 32-bit targets a far page's offset overflows `usize`.
-        let start = (number as usize + 1).checked_mul(self.page_size);
+        let start = (number as usize)
+            .checked_add(1)
+            .and_then(|index| index.checked_mul(self.page_size));
         let bytes = start
             .and_then(|start| self.file.get(start..start.checked_add(self.page_size)?))
             .ok_or_else(|| format!("page {number} is past the end of the file"))?;

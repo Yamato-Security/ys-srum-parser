@@ -192,20 +192,37 @@ impl<'f> Engine<'f> {
         })
     }
 
+    /// The overlay can be sparse, but `recovered_file()` materialises the
+    /// gap between the input and its last page. Bound both the number of
+    /// changes and file growth, including on 32-bit readers.
+    fn check_page_number(&self, pgno: u32) -> Step<()> {
+        if pgno == 0 {
+            return Err("page zero is not a database page".into());
+        }
+        let max_pages = (isize::MAX as usize / self.page_size).saturating_sub(2);
+        if pgno as usize > max_pages
+            || pgno.saturating_sub(self.file_pages) as usize
+                > self.max_overlay_bytes / self.page_size
+        {
+            return Err(format!(
+                "page {pgno} exceeds the recovered file growth limit"
+            ));
+        }
+        Ok(())
+    }
+
     /// Keep a changed page.
-    pub(crate) fn store(&mut self, mut page: PageBuf) -> Step<()> {
+    pub(crate) fn store(&mut self, page: PageBuf) -> Step<()> {
+        self.check_page_number(page.number)?;
         if !self.overlay.contains_key(&page.number)
-            && (self.overlay.len() + 1) * self.page_size > self.max_overlay_bytes
+            && self.overlay.len() >= self.max_overlay_bytes / self.page_size
         {
             return Err(format!(
                 "more than {} bytes of pages changed (the limit set)",
                 self.max_overlay_bytes
             ));
         }
-        if page.number > self.pages_extent {
-            self.pages_extent = page.number;
-        }
-        page.number = page.number.max(1);
+        self.pages_extent = self.pages_extent.max(page.number);
         self.overlay.insert(page.number, page);
         Ok(())
     }
@@ -247,15 +264,11 @@ impl<'f> Engine<'f> {
     /// `ErrLGRIAccessNewPage`: whether a page the record initialises must be
     /// initialised again.
     pub(crate) fn need_new_page(&self, pgno: u32, dbtime: u64) -> Step<bool> {
-        if !self.future_logs {
+        self.check_page_number(pgno)?;
+        if !self.future_logs || pgno > self.pages_extent {
             return Ok(true);
         }
-        match self.read(pgno) {
-            Ok(Some(page)) => Ok(dbtime > page.dbtime()),
-            Ok(None) => Ok(true),
-            Err(problem) if problem.contains("outside the database") => Ok(true),
-            Err(problem) => Err(problem),
-        }
+        Ok(self.read(pgno)?.is_none_or(|page| dbtime > page.dbtime()))
     }
 
     /// A new, empty page (`ErrGetNewPreInitPageForRedo` and
@@ -1185,9 +1198,6 @@ impl<'f> Engine<'f> {
     fn end_all_sessions(&mut self) -> Step<()> {
         let sessions = std::mem::take(&mut self.sessions);
         for (procid, session) in sessions {
-            if session.level == 0 && session.rces.is_empty() {
-                continue;
-            }
             if session.level == 0 {
                 continue;
             }
@@ -1254,8 +1264,8 @@ fn undo_on_page(page: &mut PageBuf, iline: usize, rce: &Rce) -> Step<()> {
         Oper::Insert => node::set_flag(page, iline, node::DELETED),
         Oper::FlagDelete => node::reset_flag(page, iline, node::DELETED),
         Oper::Replace => node::replace_data(page, iline, &rce.before, 0),
-        Oper::Delta => apply_delta(page, iline, rce.offset, -rce.delta, false),
-        Oper::Delta64 => apply_delta(page, iline, rce.offset, -rce.delta, true),
+        Oper::Delta => apply_delta(page, iline, rce.offset, rce.delta.wrapping_neg(), false),
+        Oper::Delta64 => apply_delta(page, iline, rce.offset, rce.delta.wrapping_neg(), true),
     }
 }
 
@@ -1265,10 +1275,13 @@ fn apply_delta(page: &mut PageBuf, iline: usize, offset: u16, delta: i64, wide: 
     let mut kdf = node::get(page, iline)?;
     let at = usize::from(offset);
     let size = if wide { 8 } else { 4 };
-    let field = kdf
-        .data
-        .get_mut(at..at + size)
-        .ok_or_else(|| format!("delta at {at} outside {} bytes of data", page.number))?;
+    let data_len = kdf.data.len();
+    let field = kdf.data.get_mut(at..at + size).ok_or_else(|| {
+        format!(
+            "page {}: delta at {at} outside {data_len} bytes of data",
+            page.number
+        )
+    })?;
     if wide {
         let value = i64::from_le_bytes(field.try_into().unwrap_or([0; 8]));
         field.copy_from_slice(&value.wrapping_add(delta).to_le_bytes());
@@ -1796,5 +1809,53 @@ mod tests {
         assert_eq!(extents.len(), 1);
         let total: u32 = extents.iter().map(|(_, count)| count).sum();
         assert_eq!(total, 3);
+    }
+
+    #[test]
+    fn a_new_page_cannot_alias_page_one_or_expand_the_copy_without_limit() {
+        let mut file = crate::header::tests::header_page(4096, 2);
+        file.resize(3 * 4096, 0);
+        let header = Header::parse(&file, &mut Vec::new()).unwrap();
+        let options = ReplayOptions {
+            max_overlay_bytes: 4096,
+            ..ReplayOptions::default()
+        };
+        let mut engine = Engine::new(&file, &header, &options);
+        // One page may be added after the existing page 1. Writing a
+        // single far-away page must not allow an arbitrarily large gap.
+        for number in [0, 3, u32::MAX] {
+            let page = engine.new_page(number, 1, 5, PAGE_LEAF);
+            assert!(engine.store(page).is_err(), "stored page {number}");
+            assert!(engine.overlay.is_empty());
+        }
+        engine.store(engine.new_page(2, 1, 5, PAGE_LEAF)).unwrap();
+        engine.store(engine.new_page(2, 1, 6, PAGE_LEAF)).unwrap();
+        assert!(engine.store(engine.new_page(1, 1, 5, PAGE_LEAF)).is_err());
+    }
+
+    #[test]
+    fn undo_of_the_minimum_escrow_delta_wraps_like_redo() {
+        let mut page = PageBuf::new_page(1, 4096, 1, 2, PAGE_LEAF, false);
+        let original = 17_i64.to_le_bytes();
+        let node = Kdf {
+            key: b"key".to_vec(),
+            data: original.to_vec(),
+            ..Kdf::default()
+        };
+        node::insert(&mut page, 0, &node, 0).unwrap();
+        let rce = Rce {
+            oper: Oper::Delta64,
+            delta: i64::MIN,
+            offset: 0,
+            rceid: 1,
+            level: 1,
+            pgno_fdp: 1,
+            bookmark: node.bookmark(true),
+            unique: true,
+            before: Vec::new(),
+        };
+        apply_delta(&mut page, 0, 0, rce.delta, true).unwrap();
+        undo_on_page(&mut page, 0, &rce).unwrap();
+        assert_eq!(node::get(&page, 0).unwrap().data, original);
     }
 }

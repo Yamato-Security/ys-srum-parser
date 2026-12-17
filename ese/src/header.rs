@@ -333,11 +333,11 @@ fn shadow_offset(file: &[u8]) -> Option<usize> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A header page of `page_size` bytes in `state`, with a valid checksum.
-    fn header_page(page_size: u32, state: u32) -> Vec<u8> {
+    pub(crate) fn header_page(page_size: u32, state: u32) -> Vec<u8> {
         let mut page = vec![0; page_size as usize];
         let mut put =
             |at: usize, value: u32| page[at..at + 4].copy_from_slice(&value.to_le_bytes());

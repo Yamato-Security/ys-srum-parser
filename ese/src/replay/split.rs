@@ -455,7 +455,9 @@ fn initialize(engine: &mut Engine<'_>, record: &SplitFields<'_>, dbtime: u64) ->
         engine.new_page(
             record.pgno_new,
             record.objid_fdp,
-            dbtime - 1,
+            dbtime
+                .checked_sub(1)
+                .ok_or("split with database time zero")?,
             record.new_page_flags,
         )
     } else {
