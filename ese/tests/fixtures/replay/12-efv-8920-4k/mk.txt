@@ -1,0 +1,29 @@
+
+Extensible Storage Engine Utilities for Microsoft(R) Windows(R)
+Version VER_PRODUCTMAJORVERSION.VER_PRODUCTMINORVERSION
+Copyright (C) Microsoft Corporation. All Rights Reserved.
+
+Initiating FILE DUMP mode...
+      Checkpoint file: C:\Temp\ese-replay-claude\12-efv-8920-4k\dirty\edb.chk
+
+      LastFullBackupCheckpoint: (0x0,0,0)
+      Checkpoint: (0x6,1,0)
+      DbConsistency: (0x8,10,0)
+      FullBackup: (0x0,0,0)
+      FullBackup time: 00/00/1900 00:00:00.000 LOC
+      IncBackup: (0x0,0,0)
+      IncBackup time: 00/00/1900 00:00:00.000 LOC
+      Signature: Create time:12/17/2026 06:56:35.249 Rand:1629642901 Computer:
+      Env (CircLog,Session,Opentbl,VerPage,Cursors,LogBufs,LogFile,Buffers)
+          (    off,     16,    300,     64,   1024,    126,     32,     64)
+      1 C:\Temp\ese-replay-claude\12-efv-8920-4k\dirty\efv.edb LogOff VerOn RW
+        dbtime: 2937 (0-2937)
+        objidLast: 13
+        Signature: Create time:12/17/2026 06:56:35.273 Rand:3764274527 Computer:
+        MaxDbSize: 0 pages
+        Last Attach: (0x5,12,268)
+        Last Consistent: (0x5,10,0)
+
+
+Operation completed successfully in 0.16 seconds.
+

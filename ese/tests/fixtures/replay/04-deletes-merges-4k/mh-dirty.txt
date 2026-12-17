@@ -1,0 +1,111 @@
+
+Extensible Storage Engine Utilities for Microsoft(R) Windows(R)
+Version VER_PRODUCTMAJORVERSION.VER_PRODUCTMINORVERSION
+Copyright (C) Microsoft Corporation. All Rights Reserved.
+
+Initiating FILE DUMP mode...
+         Database: C:\Temp\ese-replay-claude\04-deletes-merges-4k\dirty\events.edb
+
+
+DATABASE HEADER:
+Checksum Information:
+Expected Checksum: 0x8b5e25c5
+  Actual Checksum: 0x8b5e25c5
+
+Fields:
+        File Type: Database
+         Checksum: 0x8b5e25c5
+   Format ulMagic: 0x89abcdef
+   Engine ulMagic: 0x89abcdef
+ Format ulVersion: 0x620,300,620  (attached by 9620)
+ Engine ulVersion: 0x620,300,620  (efvCurrent = 9620)
+Created ulVersion: 0x620,20
+     DB Signature: Create time:12/17/2026 06:49:04.373 Rand:662867691 Computer:
+         cbDbPage: 4096
+           dbtime: 5038 (0x13ae)
+            State: Dirty Shutdown
+     Log Required: 8-11 (0x8-0xb) [Min. Req. Pre-Redo: 0 (0x0)]
+Gen. Max. Req. Creation Time: 12/17/2026 06:49:05.024 UTC
+    Log Committed: 0-11 (0x0-0xb)
+Gen. Max. Com. Creation Time: 12/17/2026 06:49:05.024 UTC
+   Log Consistent: 9 (0x9) [Pre-Redo: 0 (0x0)]
+   Log Recovering: 0 (0x0)
+         Shadowed: Yes
+       Last Objid: 10
+     Scrub Dbtime: 0 (0x0)
+       Scrub Date: 00/00/1900 00:00:00.000 LOC
+     Repair Count: 0
+      Repair Date: 00/00/1900 00:00:00.000 LOC
+ Old Repair Count: 0
+  Last Consistent: (0x6,1E,0)  12/17/2026 06:49:04.669 UTC
+      Last Attach: (0x7,2,268)  12/17/2026 06:49:04.686 UTC
+      Last Detach: (0x0,0,0)  00/00/1900 00:00:00.000 LOC
+    Last ReAttach: (0x0,0,0)  00/00/1900 00:00:00.000 LOC
+             Dbid: 1
+    Log Signature: Create time:12/17/2026 06:49:04.355 Rand:113704662 Computer:
+       OS Version: (6.2.9200 SP 0 NLS ffffffff.ffffffff)
+
+Previous Full Backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+Previous Incremental Backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+Previous Copy Backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+Previous Differential Backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+Current Full Backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+Current Shadow copy backup:
+        Log Gen: 0-0 (0x0-0x0)
+           Mark: (0x0,0,0)
+           Mark: 00/00/1900 00:00:00.000 LOC
+
+     cpgUpgrade55Format: 0
+    cpgUpgradeFreePages: 0
+cpgUpgradeSpaceMapPages: 0
+
+      Last Resize: (0x7,2,268)  (Matches "Last Attach", no subsequent resize)
+
+     Extend Count: 1
+      Extend Date: 12/17/2026 06:49:04.377 UTC
+
+     Shrink Count: 0
+      Shrink Date: 00/00/1900 00:00:00.000 LOC
+
+       Trim Count: 0
+
+       ECC Fix Success Count: none
+   Old ECC Fix Success Count: none
+         ECC Fix Error Count: none
+     Old ECC Fix Error Count: none
+    Bad Checksum Error Count: none
+Old bad Checksum Error Count: none
+
+  Last Database Maintenance Finish Date: 00/00/1900 00:00:00.000 LOC
+Current Database Maintenance Start Date: 00/00/1900 00:00:00.000 LOC
+      Highest Continuous Database Maintenance Page: 0
+      Highest Database Maintenance Page: 0
+
+  Database Header Flush Signature: Create time:12/17/2026 06:49:05.024 Rand:3550168696 Computer:
+ Flush Map Header Flush Signature: Create time:12/17/2026 06:49:05.005 Rand:1830443549 Computer:
+       RBS Header Flush Signature: Create time:00/00/1900 00:00:00.000 Rand:0 Computer:
+
+
+
+Operation completed successfully in 0.16 seconds.
+

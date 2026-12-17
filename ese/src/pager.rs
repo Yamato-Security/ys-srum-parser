@@ -30,9 +30,11 @@ const HEADER_PAGES: usize = 2;
 const TAGGED_OFFSETS_REVISION: u32 = 9;
 const ORIGINAL_FORMAT_VERSION: u32 = 0x620;
 
-/// The database's pages, borrowed from the file.
+/// The database's pages, borrowed from the file, with the pages a log
+/// replay changed (the overlay) read instead of the file's.
 pub(crate) struct Pages<'a> {
     file: &'a [u8],
+    overlay: Option<crate::replay::Overlay>,
     page_size: usize,
     count: u32,
     extended: bool,
@@ -49,6 +51,7 @@ impl<'a> Pages<'a> {
             && header.format_revision < TAGGED_OFFSETS_REVISION;
         Self {
             file,
+            overlay: None,
             page_size,
             count: u32::try_from(count).unwrap_or(u32::MAX),
             extended,
@@ -61,7 +64,27 @@ impl<'a> Pages<'a> {
         }
     }
 
-    /// Pages in the file, after the header pages.
+    /// Read the pages of `overlay` instead of the file's; pages past the end
+    /// of the file count.
+    pub(crate) fn set_overlay(&mut self, overlay: crate::replay::Overlay) {
+        if let Some(&last) = overlay.keys().next_back() {
+            self.count = self.count.max(last);
+        }
+        self.overlay = Some(overlay);
+    }
+
+    /// The file the pages are read from.
+    pub(crate) fn file(&self) -> &'a [u8] {
+        self.file
+    }
+
+    /// The pages read instead of the file's.
+    pub(crate) fn overlay(&self) -> Option<&crate::replay::Overlay> {
+        self.overlay.as_ref()
+    }
+
+    /// Pages in the file, after the header pages (and those a replay added
+    /// past its end).
     pub(crate) fn count(&self) -> u32 {
         self.count
     }
@@ -72,15 +95,24 @@ impl<'a> Pages<'a> {
     }
 
     /// Page `number`, or why it can't be read.
-    pub(crate) fn get(&self, number: u32) -> Result<Page<'a>, String> {
+    pub(crate) fn get(&self, number: u32) -> Result<Page<'_>, String> {
         if number == 0 || number > self.count {
             return Err(format!(
                 "page {number} is outside the database's {} pages",
                 self.count
             ));
         }
+        if let Some(bytes) = self
+            .overlay
+            .as_ref()
+            .and_then(|overlay| overlay.get(&number))
+        {
+            return Ok(Page::new(number, bytes, self.extended, self.revision));
+        }
         // Checked: on 32-bit targets a far page's offset overflows `usize`.
-        let start = (number as usize + 1).checked_mul(self.page_size);
+        let start = (number as usize)
+            .checked_add(1)
+            .and_then(|index| index.checked_mul(self.page_size));
         let bytes = start
             .and_then(|start| self.file.get(start..start.checked_add(self.page_size)?))
             .ok_or_else(|| format!("page {number} is past the end of the file"))?;

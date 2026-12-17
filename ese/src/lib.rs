@@ -21,8 +21,10 @@
 //! `ntds.dit`, File History catalogs and the rest. Read from Joachim Metz's
 //! [format documentation] and Microsoft's [MS-XCA] for compressed values.
 //!
-//! Read-only and dependency-free, for evidence: nothing is written, the
-//! transaction logs are not replayed, and the file is borrowed, not copied.
+//! Read-only and dependency-free, for evidence: nothing is written, and the
+//! file is borrowed, not copied. A dirty database's transaction logs can be
+//! replayed in memory ([`Database::open_with_logs`], [`log`]), as Windows'
+//! soft recovery would, the pages they change kept in an overlay.
 //!
 //! ```no_run
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -60,10 +62,13 @@ mod catalog;
 mod checksum;
 mod compression;
 mod header;
+pub mod log;
 mod long_value;
+mod lz4;
 mod page;
 mod pager;
 mod record;
+mod replay;
 mod rows;
 mod schema;
 mod text;
@@ -71,11 +76,17 @@ mod value;
 mod xpress;
 
 pub use header::{DatabaseState, FileType, Header, LogTime};
+pub use log::LogSet;
+pub use replay::{ReplayOptions, ReplayOutcome, ReplayReport, RolledBack};
 pub use rows::{ROW_LONG_VALUE_LIMIT, Row, Rows};
 pub use schema::{Column, ColumnKind, ColumnType, Index, Table};
 pub use value::{Value, ValueState};
 
 use pager::Pages;
+
+/// A leaf entry of a B+-tree: its whole key and its data
+/// ([`Database::tree_entries`]).
+pub type TreeEntry = (Vec<u8>, Vec<u8>);
 
 /// This crate's version, for records of what parsed them.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -117,8 +128,12 @@ pub struct Database<'a> {
     /// The tables the catalog defines, in catalog order (by object
     /// identifier), the catalog itself (`MSysObjects`) first.
     pub tables: Vec<Table>,
-    /// Damage met opening the database and reading its catalog.
+    /// Damage met opening the database and reading its catalog, and why a
+    /// log replay was refused.
     pub problems: Vec<String>,
+    /// What the transaction log replay did, when the database was opened
+    /// with its logs ([`Database::open_with_logs`]).
+    pub replay: Option<ReplayReport>,
     pages: Pages<'a>,
 }
 
@@ -141,8 +156,104 @@ impl<'a> Database<'a> {
             header,
             tables,
             problems,
+            replay: None,
             pages,
         })
+    }
+
+    /// Open a database file with its transaction logs and checkpoint file,
+    /// replaying in memory the changes of committed transactions still only
+    /// in the logs and rolling back those never committed, as Windows' soft
+    /// recovery (`esentutl /r`) would on a copy. The file and the logs are
+    /// only read.
+    ///
+    /// Replay is refused, with the reason in the report, when the logs
+    /// don't belong to the database, a log generation it needs is missing,
+    /// a log is damaged, a record isn't supported or a page isn't as the
+    /// logs expect; the database then reads as the file is, as with
+    /// [`Database::open`]. A database shut down cleanly needs no replay.
+    ///
+    /// # Errors
+    /// When it isn't an ESE database or its header can't be used.
+    pub fn open_with_logs(file: &'a [u8], logs: &LogSet<'_>) -> Result<Self, Error> {
+        Self::open_with_logs_and_options(file, logs, &ReplayOptions::default())
+    }
+
+    /// [`Database::open_with_logs`] with limits on the replay.
+    ///
+    /// # Errors
+    /// When it isn't an ESE database or its header can't be used.
+    pub fn open_with_logs_and_options(
+        file: &'a [u8],
+        logs: &LogSet<'_>,
+        options: &ReplayOptions,
+    ) -> Result<Self, Error> {
+        let mut problems = Vec::new();
+        let header = Header::parse(file, &mut problems)?;
+        let (report, overlay) = replay::replay(file, &header, logs, options);
+        let mut pages = Pages::new(file, &header);
+        let trailing = pages.trailing_bytes();
+        if trailing > 0 {
+            problems.push(format!("{trailing} bytes after the last whole page"));
+        }
+        if let Some(overlay) = overlay {
+            pages.set_overlay(overlay);
+            // The dirty state is answered by the replay.
+            problems.retain(|problem| !problem.starts_with("dirty shutdown"));
+        }
+        // A refused replay leaves changes missing: a problem, besides the
+        // dirty state. What an applied replay did is in `replay`.
+        if matches!(report.outcome, ReplayOutcome::Refused(_)) {
+            problems.push(report.to_string());
+        }
+        let (tables, catalog_problems) = catalog::read(&pages);
+        problems.extend(catalog_problems);
+        Ok(Self {
+            header,
+            tables,
+            problems,
+            replay: Some(report),
+            pages,
+        })
+    }
+
+    /// The live entries of the leaves of the B+-tree whose root is page
+    /// `root` (a table's, an index's or a long value tree's), in key order,
+    /// as (whole key, data), and the damage met. Deleted entries are left
+    /// out. For checking a replay against a recovered copy, and debugging.
+    #[must_use]
+    pub fn tree_entries(&self, root: u32) -> (Vec<TreeEntry>, Vec<String>) {
+        let mut cursor = btree::Cursor::new(&self.pages, root);
+        let entries = cursor
+            .by_ref()
+            .map(|entry| (entry.node.key(), entry.node.data.to_vec()))
+            .collect();
+        (entries, cursor.problems)
+    }
+
+    /// A copy of the database file with the pages the log replay changed,
+    /// its header marked as shut down cleanly: what `esentutl /r` leaves,
+    /// for tools that read only consistent databases. `None` when no
+    /// replay was applied.
+    #[must_use]
+    pub fn recovered_file(&self) -> Option<Vec<u8>> {
+        let report = self.replay.as_ref().filter(|report| report.applied())?;
+        let overlay = self.pages.overlay()?;
+        Some(replay::recovered_file(
+            self.pages.file(),
+            &self.header,
+            overlay,
+            report,
+        ))
+    }
+
+    /// Whether changes still only in the transaction logs may be missing:
+    /// the database was left in a dirty shutdown and its logs were not
+    /// replayed.
+    #[must_use]
+    pub fn dirty(&self) -> bool {
+        self.header.state == DatabaseState::DirtyShutdown
+            && !self.replay.as_ref().is_some_and(ReplayReport::applied)
     }
 
     /// Pages in the file after the header and its shadow.

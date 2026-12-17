@@ -1,0 +1,1157 @@
+{
+ "scenario": "07-uncommitted-escrow-4k",
+ "description": "Escrow (JetEscrowUpdate) on Long and LongLong columns with defaults, explicit JetRollback transactions, nested transactions (inner rolled back / outer committed, inner committed / outer rolled back, three levels), and session B's transaction left open at the crash with inserts, updates, deletes, long-value and escrow changes interleaved with session A's commits.",
+ "covers": [
+  "escrow updates",
+  "uncommitted transaction at crash",
+  "explicit rollback",
+  "nested transactions"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "MSS",
+  "database": "accounts.edb",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 64,
+  "checkpoint_depth_max_bytes": 131072,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 707
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   9
+  ],
+  "log_generation_count": 9,
+  "checkpoint": "(0x4,15,0)",
+  "checkpoint_generation": 4,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "4-9",
+   "log_committed": "0-9",
+   "log_consistent": 6,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 1076
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 2721
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 1048576,
+  "database_size_recovered": 1048576,
+  "database_file_pages_changed_by_recovery": 48,
+  "database_data_pages_changed_by_recovery": 46,
+  "recovered_row_dump_sha256": "5f2b8ffeb67c1c3dfd69842c5fb265e52a9706445a1a16f009f2a235f6bf5c50",
+  "tree_depths_recovered": [
+   {
+    "name": "Accounts",
+    "table": "Accounts",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Audit",
+    "table": "Audit",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "MSS.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x9,16,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x5,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x6,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x7,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSS00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x8,1F,0)",
+    "integrity_check_passed": true
+   },
+   "MSSres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "MSSres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "MSStmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, insert Accounts 1-120, clean JetTerm",
+   "work: 30 committed transactions (escrow + Audit inserts + some updates), 12 explicit rollbacks, 4x3 nested-transaction patterns, then session B opens a transaction (inserts, updates, LV changes, deletes, escrow, autoinc insert) interleaved with 5 more committed transactions of session A; then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 46,
+   "rolled_back_level0": 16,
+   "inner_committed": 8,
+   "inner_rolled_back": 8,
+   "open_at_end": 1
+  },
+  "operations_executed": {
+   "delete:Accounts": 21,
+   "escrow:Accounts": 166,
+   "insert:Accounts": 160,
+   "insert:Audit": 94,
+   "update:Accounts": 47
+  },
+  "operations_committed": {
+   "escrow:Accounts": 136,
+   "insert:Accounts": 120,
+   "insert:Audit": 76,
+   "update:Accounts": 14
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off).",
+   "Session B's transaction is still open when the process is killed; every operation of it is listed under uncommitted and must be undone by recovery. B's Audit inserts consumed autoincrement values, so A's later Audit rows have gaps in Seq."
+  ]
+ },
+ "expected_rows": {
+  "Accounts": 120,
+  "Audit": 76
+ },
+ "uncommitted": [
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9001,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9001,
+     "Name": "acct 9001 cursor oscar delta \u03a9mega \u30ed\u30b0 hotel caf\u00e9",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 3,
+     "Notes": "lv:len=7583:sha256=89f585d6e877d12e87230f3ec233f5c7b3d324c0cc7058484247de0f07c80fd0",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9002,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9002,
+     "Name": "acct 9002 romeo na\u00efve kilo yankee juliet split",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Tags": [
+      "t9"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9003,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9003,
+     "Name": "acct 9003 page bravo victor uniform generation",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 2,
+     "Notes": "lv:len=5910:sha256=943711d5d89f2daaf049b8ff436242ed412cd0fb26c49b65fffef234bcd7dd67",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9004,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9004,
+     "Name": "acct 9004 bookmark kilo na\u00efve whiskey papa split",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Tags": [
+      "t0"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9005,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9005,
+     "Name": "acct 9005 alpha papa uniform \u03a9mega page victor",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 3,
+     "Notes": "lv:len=2305:sha256=d4269f2f3b6d9cc02dffa9742d51487d5c9ac9c4459a0c70d64d6a5576928e36",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9006,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9006,
+     "Name": "acct 9006 generation Gr\u00f6\u00dfe \u30c6\u30b9\u30c8 uniform Gr\u00f6\u00dfe alpha",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Notes": "lv:len=5951:sha256=1f1b7afe8b063a59ce17e9aee03bccabe6a8c4cdcde0416a4f177d3dcdb21242",
+     "Tags": [
+      "t4"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9007,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9007,
+     "Name": "acct 9007 checkpoint alpha cursor xray charlie",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 0,
+     "Tags": [
+      "t1"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9008,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9008,
+     "Name": "acct 9008 echo yankee india caf\u00e9 bookmark page",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Notes": "lv:len=5910:sha256=576ef4c5cb6986955a49b81006051c79459691d6801d366004efecd0aecfe87c",
+     "Tags": [
+      "t0"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9009,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9009,
+     "Name": "acct 9009 \u30c6\u30b9\u30c8 \u03a9mega quebec lima zulu hotel papa",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 2,
+     "Tags": [
+      "t0"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9010,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9010,
+     "Name": "acct 9010 golf whiskey journal uniform split",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 101,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted rename 101"
+    },
+    {
+     "column": "Tags",
+     "op": "mv-append",
+     "value": "uncommitted"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 102,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted rename 102"
+    },
+    {
+     "column": "Tags",
+     "op": "mv-append",
+     "value": "uncommitted"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 103,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted rename 103"
+    },
+    {
+     "column": "Tags",
+     "op": "mv-append",
+     "value": "uncommitted"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 104,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted rename 104"
+    },
+    {
+     "column": "Tags",
+     "op": "mv-append",
+     "value": "uncommitted"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 105,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted rename 105"
+    },
+    {
+     "column": "Tags",
+     "op": "mv-append",
+     "value": "uncommitted"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 106,
+   "detail": [
+    {
+     "column": "Notes",
+     "op": "set",
+     "value": "lv:len=12000:sha256=f9096f61a2db490efe7790b498c39bc6349e58c8f7b387269b00af94bd69ac24"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 107,
+   "detail": [
+    {
+     "column": "Notes",
+     "op": "lv-append",
+     "value": "lv:len=7000:sha256=cdc3fcfc7fe09c340ecbb8723c03c2366a02988691ac3dbf1a1c610e22ed6978"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 108,
+   "detail": [
+    {
+     "column": "Notes",
+     "op": "set",
+     "value": null
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Accounts",
+   "key": 111
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Accounts",
+   "key": 112
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Accounts",
+   "key": 113
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 1,
+   "detail": {
+    "column": "Balance",
+    "delta": 100000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 2,
+   "detail": {
+    "column": "Balance",
+    "delta": 100000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 3,
+   "detail": {
+    "column": "Balance",
+    "delta": 100000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 4,
+   "detail": {
+    "column": "Balance",
+    "delta": 100000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 5,
+   "detail": {
+    "column": "Balance",
+    "delta": 100000
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Audit",
+   "key": 85,
+   "detail": {
+    "table": "Audit",
+    "row": {
+     "Seq": 85,
+     "AccountId": 101,
+     "Delta": 100000,
+     "Memo": "uncommitted audit"
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9011,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9011,
+     "Name": "acct 9011 hotel quebec escrow romeo juliet zulu",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Notes": "lv:len=5575:sha256=800f70b3461ce0c04276cba6cdab75665d69f15f3e5b1e2841e27e133f2c3533",
+     "Tags": [
+      "t1"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9012,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9012,
+     "Name": "acct 9012 na\u00efve \u30ed\u30b0 zulu oscar juliet delta oscar",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 0,
+     "Notes": "lv:len=3601:sha256=e55788e3ac911f4caa3fe8831081439f65e70b7a34f97f59e2268a59f6ca71ba",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9013,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9013,
+     "Name": "acct 9013 charlie whiskey journal delta journal",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 2,
+     "Notes": "lv:len=6032:sha256=728ceb9cad9b48b586d99f6cf2e26cdcf87d4986a212be0427f443dd8ad9e4ae",
+     "Tags": [
+      "t3"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9014,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9014,
+     "Name": "acct 9014 tango zulu generation lima charlie \u65e5\u672c\u8a9e",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 0,
+     "Notes": "lv:len=7224:sha256=1abe92c29cd4a3f679c5b21a0e8b88e1a741b2af0315037a0c242fa9d1b31b37",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9015,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9015,
+     "Name": "acct 9015 page replay \u0436\u0443\u0440\u043d\u0430\u043b page \u30c6\u30b9\u30c8 juliet papa",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 0,
+     "Notes": "lv:len=1086:sha256=7062689aed67f5783d56699a5321583ac3aa7f561682a41533e620659c3453b0",
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9016,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9016,
+     "Name": "acct 9016 Gr\u00f6\u00dfe foxtrot checkpoint romeo lima zulu",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Tags": [
+      "t6"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9017,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9017,
+     "Name": "acct 9017 tango bravo india uniform lima whiskey",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 2,
+     "Notes": "lv:len=2147:sha256=430082c69406bebf0dd981fa759720561a6ae61a09fcdbc47a5c9cdfc5248d66",
+     "Tags": [
+      "t5"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9018,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9018,
+     "Name": "acct 9018 mike charlie india split tango \u03a9mega",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Notes": "lv:len=450:sha256=1b91333dc4cfd6ac842a5a86286ada70fd57de2a4ddec5d19fbd337ec16ff621",
+     "Tags": [
+      "t2"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9019,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9019,
+     "Name": "acct 9019 generation kilo zulu Gr\u00f6\u00dfe oscar kilo",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 2,
+     "Tags": [
+      "t0"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Accounts",
+   "key": 9020,
+   "detail": {
+    "table": "Accounts",
+    "row": {
+     "Id": 9020,
+     "Name": "acct 9020 golf xray juliet merge Gr\u00f6\u00dfe bravo",
+     "Balance": 0,
+     "Total": 1000,
+     "Status": 1,
+     "Tags": [
+      "t8"
+     ]
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Accounts",
+   "key": 109,
+   "detail": [
+    {
+     "column": "Status",
+     "op": "set",
+     "value": 99
+    },
+    {
+     "column": "Notes",
+     "op": "set",
+     "value": "lv:len=3000:sha256=d56b104221efd7083b7fc1d6bf28f7c9de6bc1831834c265888398b58396321a"
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Accounts",
+   "key": 114
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Accounts",
+   "key": 115
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 6,
+   "detail": {
+    "column": "Total",
+    "delta": 555
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 7,
+   "detail": {
+    "column": "Total",
+    "delta": 555
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 8,
+   "detail": {
+    "column": "Total",
+    "delta": 555
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 9,
+   "detail": {
+    "column": "Total",
+    "delta": 555
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Accounts",
+   "key": 10,
+   "detail": {
+    "column": "Total",
+    "delta": 555
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Audit",
+   "key": 91,
+   "detail": {
+    "table": "Audit",
+    "row": {
+     "Seq": 91,
+     "AccountId": 102,
+     "Delta": 2,
+     "Memo": "uncommitted audit 2"
+    }
+   }
+  }
+ ],
+ "schema": [
+  {
+   "name": "Accounts",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Name",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 200,
+     "cp": 1200,
+     "columnid": 128
+    },
+    {
+     "name": "Balance",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2049,
+     "cb_max": 0,
+     "cp": 0,
+     "default": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Total",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2049,
+     "cb_max": 0,
+     "cp": 0,
+     "default": 1000,
+     "columnid": 3
+    },
+    {
+     "name": "Status",
+     "coltyp": 2,
+     "type": "UnsignedByte",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "Notes",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 256
+    },
+    {
+     "name": "Tags",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 1026,
+     "cb_max": 60,
+     "cp": 1200,
+     "columnid": 257
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Accounts",
+     "key": "+Id",
+     "grbit": 6
+    }
+   ]
+  },
+  {
+   "name": "Audit",
+   "key_column": "Seq",
+   "columns": [
+    {
+     "name": "Seq",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 21,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "AccountId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Delta",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "Memo",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 100,
+     "cp": 1252,
+     "columnid": 128
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Audit",
+     "key": "+Seq",
+     "grbit": 6
+    },
+    {
+     "name": "IdxAccount",
+     "key": "+AccountId",
+     "grbit": 0
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "accounts.edb",
+   "kind": "database",
+   "size": 1048576,
+   "sha256": "562083e44c117fe04c76b540bf09264c44a57472343cdd222e4b5f416672326a"
+  },
+  {
+   "name": "accounts.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "61871b539f0940e8ca8423d9663236f34d7939d24d98b281fb44969abecb6992"
+  },
+  {
+   "name": "MSS.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "495d2f598c6bd45d504fa6cab6dc8dd60dbdab769ba29ded38f3295465e70358"
+  },
+  {
+   "name": "MSS.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "cbe928e549fd68bbb0d123549ee876b8292af5b3f4142f10ef143efdc6d5dccf"
+  },
+  {
+   "name": "MSS00001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "93d17a955987c1eba8fe20e0957e34fbe419dd9d8f2ac4f76971f228ca41251b"
+  },
+  {
+   "name": "MSS00002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "fd5a635ee82a9c7c6526020380668aab7aeb87e76dbf3e026b60a099dc6cdaf8"
+  },
+  {
+   "name": "MSS00003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "a07cc4aea8f452a829a62a78265f4237b5173efcb73e433cb56dd9c7ee5bb82e"
+  },
+  {
+   "name": "MSS00004.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "e95a76a6041891edccd2fc4fe4e59686c21a1e9e4cd9285143e7db0b6e37e6c9"
+  },
+  {
+   "name": "MSS00005.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "79c3ba0cb78f8c90b274c56c2256885173181f7a3377b0c6ccff5cd93574ef5e"
+  },
+  {
+   "name": "MSS00006.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "8825e3f379a15f90868321ba712a15d2f62b145fe7492c6edc35073245b84285"
+  },
+  {
+   "name": "MSS00007.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c91e4f3a07c5607bb7989af3b2c119f9e3a2bbffd4d7322d8d8da4a320628ac8"
+  },
+  {
+   "name": "MSS00008.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "31e90d10e7eed1c5635b567ba999c28d993d52c900268774a1e7c2e3da92b14b"
+  },
+  {
+   "name": "MSSres00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "MSSres00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "MSStmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "recovered/accounts.edb",
+   "kind": "recovered-database",
+   "size": 1048576,
+   "sha256": "10ab280f37039b9d2994f47b9092a4e28ed9c73fc5b02744d1df0e8b2b7c132e"
+  }
+ ]
+}

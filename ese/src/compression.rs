@@ -24,6 +24,7 @@
 //! - 7-bit Unicode (2): the same for UTF-16 code units under 0x80, each
 //!   restored to two bytes.
 //! - Xpress (3): a 16-bit uncompressed size, then plain LZ77 ([MS-XCA]).
+//! - LZ4 (7, Windows 11): a 16-bit uncompressed size, then an LZ4 block.
 //!
 //! Other schemes (Xpress9, Xpress10, scrubbed data) are reported as
 //! unsupported.
@@ -31,13 +32,14 @@
 //! [MS-XCA]: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-xca/
 
 use crate::bytes::u16_at;
-use crate::xpress;
+use crate::{lz4, xpress};
 
 /// The scheme is in the first byte's top five bits.
 const SCHEME_SHIFT: u8 = 3;
 const SEVEN_BIT_ASCII: u8 = 1;
 const SEVEN_BIT_UNICODE: u8 = 2;
 const XPRESS: u8 = 3;
+const LZ4: u8 = 7;
 /// The low three bits of a 7-bit scheme's first byte.
 const LAST_BYTE_BITS_MASK: u8 = 0b111;
 /// Bits per 7-bit unit.
@@ -55,6 +57,10 @@ pub(crate) fn decompress(data: &[u8]) -> Result<Vec<u8>, String> {
         XPRESS => {
             let size = u16_at(payload, 0).ok_or("an Xpress value without its size")?;
             xpress::decompress(&payload[XPRESS_SIZE_FIELD..], usize::from(size))
+        }
+        LZ4 => {
+            let size = u16_at(payload, 0).ok_or("an LZ4 value without its size")?;
+            lz4::decompress(&payload[XPRESS_SIZE_FIELD..], usize::from(size))
         }
         scheme => Err(format!(
             "compressed with unsupported scheme {scheme} (first byte 0x{header:02x})"

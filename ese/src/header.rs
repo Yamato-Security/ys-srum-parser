@@ -50,6 +50,14 @@ const PAGE_SIZE: usize = 236;
 const REPAIR_COUNT: usize = 240;
 const CREATION_FORMAT_VERSION: usize = 340;
 const CREATION_FORMAT_REVISION: usize = 344;
+const DATABASE_SIGNATURE: usize = 24;
+const CONSISTENT_POSITION: usize = 56;
+const ATTACH_POSITION: usize = 80;
+const LOG_SIGNATURE: usize = 108;
+const GEN_MIN_REQUIRED: usize = 296;
+const GEN_MAX_REQUIRED: usize = 300;
+const GEN_MAX_COMMITTED: usize = 416;
+const FORMAT_UPDATE_MINOR: usize = 644;
 
 /// What the file holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -128,7 +136,12 @@ const LOG_TIME_EPOCH_YEAR: u16 = 1900;
 impl LogTime {
     /// The log time at `at`, or `None` when unset (all zeros).
     fn at(header: &[u8], at: usize) -> Option<Self> {
-        let [second, minute, hour, day, month, year, ..] = array_at::<8>(header, at)?;
+        Self::from_raw(array_at::<8>(header, at)?)
+    }
+
+    /// The log time stored as `raw`, or `None` when unset (no month).
+    pub(crate) fn from_raw(raw: [u8; 8]) -> Option<Self> {
+        let [second, minute, hour, day, month, year, ..] = raw;
         (month != 0).then(|| Self {
             year: LOG_TIME_EPOCH_YEAR + u16::from(year),
             month,
@@ -176,6 +189,26 @@ pub struct Header {
     /// Whether the header was read from its shadow copy in the second page,
     /// the first being damaged.
     pub from_shadow: bool,
+    /// The database's signature (`signDb`): log records of its attachment
+    /// carry it.
+    pub database_signature: crate::log::Signature,
+    /// The signature of the transaction logs that change it (`signLog`).
+    pub log_signature: crate::log::Signature,
+    /// Where in the logs it was last consistent (`lgposConsistent`).
+    pub consistent_position: crate::log::LogPosition,
+    /// Where in the logs it was last attached (`lgposAttach`): replay of
+    /// its changes starts after it.
+    pub attach_position: crate::log::LogPosition,
+    /// The oldest and newest log generations needed to bring it to a
+    /// consistent state (`lGenMinRequired`, `lGenMaxRequired`); zero when
+    /// consistent.
+    pub log_generations_required: (u32, u32),
+    /// The newest log generation with committed changes for it
+    /// (`lGenMaxCommitted`).
+    pub log_generation_committed: u32,
+    /// The format's update minor (`ulDaeUpdateMinor`), with
+    /// `format_revision` its update major.
+    pub format_update_minor: u32,
 }
 
 impl Header {
@@ -225,6 +258,15 @@ impl Header {
             ),
             repair_count: field(REPAIR_COUNT),
             from_shadow,
+            database_signature: signature(header, DATABASE_SIGNATURE),
+            log_signature: signature(header, LOG_SIGNATURE),
+            consistent_position: crate::log::LogPosition::at(header, CONSISTENT_POSITION)
+                .unwrap_or_default(),
+            attach_position: crate::log::LogPosition::at(header, ATTACH_POSITION)
+                .unwrap_or_default(),
+            log_generations_required: (field(GEN_MIN_REQUIRED), field(GEN_MAX_REQUIRED)),
+            log_generation_committed: field(GEN_MAX_COMMITTED),
+            format_update_minor: field(FORMAT_UPDATE_MINOR),
         };
         parsed.check(header, problems);
         Ok(parsed)
@@ -268,6 +310,15 @@ impl Header {
     }
 }
 
+/// The signature at `at`, zeroed if cut short.
+fn signature(header: &[u8], at: usize) -> crate::log::Signature {
+    crate::log::Signature::at(header, at).unwrap_or(crate::log::Signature {
+        random: 0,
+        created_raw: [0; 8],
+        computer_name: [0; 16],
+    })
+}
+
 fn has_signature(file: &[u8], at: usize) -> bool {
     u32_at(file, at + SIGNATURE_OFFSET) == Some(SIGNATURE)
 }
@@ -282,11 +333,11 @@ fn shadow_offset(file: &[u8]) -> Option<usize> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// A header page of `page_size` bytes in `state`, with a valid checksum.
-    fn header_page(page_size: u32, state: u32) -> Vec<u8> {
+    pub(crate) fn header_page(page_size: u32, state: u32) -> Vec<u8> {
         let mut page = vec![0; page_size as usize];
         let mut put =
             |at: usize, value: u32| page[at..at + 4].copy_from_slice(&value.to_le_bytes());

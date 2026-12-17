@@ -100,6 +100,35 @@ fn verify_extended(page: &[u8], number: u32) -> Option<String> {
     (!problems.is_empty()).then(|| problems.join("; "))
 }
 
+/// Set page `number`'s checksums, in the format its flags say (the
+/// inverse of [`verify_page`]), after it was changed.
+pub(crate) fn seal_page(page: &mut [u8], number: u32, extended: bool) {
+    let flags = u32_at(page, FLAGS_OFFSET).unwrap_or_default();
+    if flags & NEW_CHECKSUM_FLAG == 0 {
+        page[OLD_PAGE_NUMBER_OFFSET..OLD_PAGE_NUMBER_OFFSET + 4]
+            .copy_from_slice(&number.to_le_bytes());
+        let sum = header(page);
+        page[..4].copy_from_slice(&sum.to_le_bytes());
+        return;
+    }
+    let block_size = if extended {
+        page.len() / BLOCKS
+    } else {
+        page.len()
+    };
+    if extended {
+        for (slot, offset) in BLOCK_CHECKSUM_OFFSETS.iter().enumerate() {
+            let start = block_size * (slot + 1);
+            let (xor, ecc) = xor_and_ecc(&page[start..start + block_size], 0, number);
+            let pair = u64::from(xor) | (u64::from(ecc) << 32);
+            page[*offset..offset + 8].copy_from_slice(&pair.to_le_bytes());
+        }
+    }
+    let (xor, ecc) = xor_and_ecc(&page[..block_size], CHECKSUM_SIZE, number);
+    page[..4].copy_from_slice(&xor.to_le_bytes());
+    page[4..8].copy_from_slice(&ecc.to_le_bytes());
+}
+
 /// Which of a block's two checksums don't match.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Mismatch {
@@ -149,7 +178,7 @@ fn verify_block(
 
 /// The XOR (seeded with `seed`) and ECC checksums of `block`, its first
 /// `skip` bytes left out.
-fn xor_and_ecc(block: &[u8], skip: usize, seed: u32) -> (u32, u32) {
+pub(crate) fn xor_and_ecc(block: &[u8], skip: usize, seed: u32) -> (u32, u32) {
     let mut xor = seed;
     let mut position = 0u32;
     let mut odd_bits = false;
@@ -245,6 +274,27 @@ mod tests {
             problem.starts_with("page 9: XOR checksum mismatch"),
             "{problem}"
         );
+    }
+
+    #[test]
+    fn sealed_pages_verify_in_every_format() {
+        for (size, extended, flags) in [
+            (4096, false, NEW_CHECKSUM_FLAG),
+            (32768, true, NEW_CHECKSUM_FLAG),
+            (16384, true, NEW_CHECKSUM_FLAG),
+            (4096, false, 0),
+        ] {
+            let mut page = vec![0u8; size];
+            page[FLAGS_OFFSET..FLAGS_OFFSET + 4].copy_from_slice(&flags.to_le_bytes());
+            page[size / 2] = 0x5a;
+            page[size - 3] = 0x11;
+            if extended {
+                page[EXTENDED_PAGE_NUMBER_OFFSET..EXTENDED_PAGE_NUMBER_OFFSET + 4]
+                    .copy_from_slice(&77u32.to_le_bytes());
+            }
+            seal_page(&mut page, 77, extended);
+            assert_eq!(verify_page(&page, 77, extended), None, "{size} {flags:#x}");
+        }
     }
 
     #[test]
