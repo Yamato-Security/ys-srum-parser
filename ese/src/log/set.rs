@@ -1,0 +1,334 @@
+// Copyright (C) 2026 Shirofune Security Co., Ltd.
+// SPDX-License-Identifier: RPL-1.5
+//
+// Unless explicitly acquired and licensed from Licensor under another license, the contents of this
+// file are subject to the Reciprocal Public License ("RPL") Version 1.5, or subsequent versions as
+// allowed by the RPL, and You may not copy or use this file in either source code or executable
+// form, except in compliance with the terms and conditions of the RPL.
+//
+// All software distributed under the RPL is provided strictly on an "AS IS" basis, WITHOUT WARRANTY
+// OF ANY KIND, EITHER EXPRESS OR IMPLIED, AND LICENSOR HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+// INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+// PURPOSE, QUIET ENJOYMENT, OR NON-INFRINGEMENT. See the RPL for specific language governing rights
+// and limitations under the RPL.
+//
+// Portions derived from Microsoft's Extensible Storage Engine,
+// https://github.com/microsoft/Extensible-Storage-Engine, Copyright (c) Microsoft Corporation,
+// MIT License (LICENSE-MIT-ESE).
+
+//! A set of log files and a checkpoint file, as found beside a database,
+//! and how they are put in order and checked against each other: one log
+//! signature, consecutive generations, each file's record of its
+//! predecessor's creation time and (from log format 8.4000.x.13) of the
+//! checksums of its predecessor's segments.
+
+use std::borrow::Cow;
+use std::path::Path;
+
+use super::{Checkpoint, LogError, LogFile, Signature};
+
+/// What a file beside a database is, for a log stream of base name `base`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogName {
+    /// `<base>.log`: the current generation (its number is in its header).
+    Current,
+    /// `<base>XXXXX.log` or `<base>XXXXXXXX.log`: a finished generation.
+    Generation(u32),
+    /// `<base>.chk`: the checkpoint file.
+    Checkpoint,
+    /// `<base>tmp.log`, the next generation being prepared, or
+    /// `<base>resNNNNN.jrs`, a reserve log: never part of the stream.
+    Spare,
+}
+
+impl LogName {
+    /// What `file_name` is for base name `base` (ignoring ASCII case), or
+    /// `None` when it isn't a file of that log stream.
+    #[must_use]
+    pub fn classify(file_name: &str, base: &str) -> Option<Self> {
+        let lower = file_name.to_ascii_lowercase();
+        let base = base.to_ascii_lowercase();
+        let rest = lower.strip_prefix(&base)?;
+        if rest == ".log" {
+            return Some(Self::Current);
+        }
+        if rest == ".chk" {
+            return Some(Self::Checkpoint);
+        }
+        if rest == "tmp.log"
+            || (rest.starts_with("res") && (rest.ends_with(".jrs") || rest.ends_with(".log")))
+        {
+            return Some(Self::Spare);
+        }
+        let digits = rest.strip_suffix(".log")?;
+        if (digits.len() == 5 || digits.len() == 8)
+            && digits.bytes().all(|byte| byte.is_ascii_hexdigit())
+        {
+            return u32::from_str_radix(digits, 16).ok().map(Self::Generation);
+        }
+        None
+    }
+
+    /// The 3-character base names of the log streams with files in a list
+    /// of file names: the stem of every `???.chk`, `???.log` and
+    /// `???XXXXX.log`, upper-cased, sorted, without duplicates.
+    #[must_use]
+    pub fn base_names<'n>(file_names: impl IntoIterator<Item = &'n str>) -> Vec<String> {
+        let mut bases: Vec<String> = file_names
+            .into_iter()
+            .filter_map(|name| {
+                let base = name.get(..3)?;
+                if !base.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
+                    return None;
+                }
+                match Self::classify(name, base)? {
+                    Self::Current | Self::Checkpoint | Self::Generation(_) => {
+                        Some(base.to_ascii_uppercase())
+                    }
+                    Self::Spare => None,
+                }
+            })
+            .collect();
+        bases.sort();
+        bases.dedup();
+        bases
+    }
+}
+
+/// A log file given to a [`LogSet`]: its name (for messages) and bytes.
+#[derive(Debug, Clone)]
+struct Entry<'a> {
+    name: String,
+    bytes: Cow<'a, [u8]>,
+}
+
+/// The log files and checkpoint file of one log stream, in any order, as
+/// found beside a database. Borrowed or owned.
+#[derive(Debug, Clone, Default)]
+pub struct LogSet<'a> {
+    logs: Vec<Entry<'a>>,
+    checkpoint: Option<Entry<'a>>,
+}
+
+/// The most bytes of log files [`LogSet::from_directory`] reads: 4 GiB.
+pub const MAX_LOG_BYTES: u64 = 4 << 30;
+
+impl<'a> LogSet<'a> {
+    /// An empty set.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add a log file named `name` (any of the stream's files; generations
+    /// are read from the headers).
+    pub fn add_log(&mut self, name: impl Into<String>, bytes: impl Into<Cow<'a, [u8]>>) {
+        self.logs.push(Entry {
+            name: name.into(),
+            bytes: bytes.into(),
+        });
+    }
+
+    /// Set the checkpoint file.
+    pub fn set_checkpoint(&mut self, name: impl Into<String>, bytes: impl Into<Cow<'a, [u8]>>) {
+        self.checkpoint = Some(Entry {
+            name: name.into(),
+            bytes: bytes.into(),
+        });
+    }
+
+    /// Whether no log file was given.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.logs.is_empty()
+    }
+
+    /// The names of the log files given.
+    pub fn log_names(&self) -> impl Iterator<Item = &str> {
+        self.logs.iter().map(|entry| entry.name.as_str())
+    }
+
+    /// The name of the checkpoint file, if given.
+    #[must_use]
+    pub fn checkpoint_name(&self) -> Option<&str> {
+        self.checkpoint.as_ref().map(|entry| entry.name.as_str())
+    }
+
+    /// Read the log files (`<base>.log`, `<base>XXXXX.log`,
+    /// `<base>XXXXXXXX.log`) and the checkpoint (`<base>.chk`) of base name
+    /// `base` in `directory`. Spare logs (`<base>tmp.log`, `<base>res*.jrs`)
+    /// are left out.
+    ///
+    /// # Errors
+    /// When the directory or a file can't be read, or the logs add up to
+    /// more than [`MAX_LOG_BYTES`].
+    pub fn from_directory(directory: &Path, base: &str) -> std::io::Result<LogSet<'static>> {
+        let mut set = LogSet::new();
+        let mut total = 0u64;
+        let mut entries: Vec<_> = std::fs::read_dir(directory)?
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+            .collect();
+        entries.sort_by_key(std::fs::DirEntry::file_name);
+        for entry in entries {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            match LogName::classify(&name, base) {
+                Some(LogName::Current | LogName::Generation(_)) => {
+                    total = total.saturating_add(entry.metadata()?.len());
+                    if total > MAX_LOG_BYTES {
+                        return Err(std::io::Error::other(format!(
+                            "the log files of {base} add up to more than {MAX_LOG_BYTES} bytes"
+                        )));
+                    }
+                    set.add_log(name, std::fs::read(entry.path())?);
+                }
+                Some(LogName::Checkpoint) => {
+                    set.set_checkpoint(name, std::fs::read(entry.path())?);
+                }
+                Some(LogName::Spare) | None => {}
+            }
+        }
+        Ok(set)
+    }
+
+    /// The checkpoint, parsed, if one was given.
+    ///
+    /// # Errors
+    /// When it can't be parsed.
+    pub fn checkpoint(&self) -> Option<Result<Checkpoint, LogError>> {
+        self.checkpoint
+            .as_ref()
+            .map(|entry| Checkpoint::parse(&entry.bytes))
+    }
+
+    /// The log files of log signature `signature`, parsed, in generation
+    /// order, and notes on the files left out (other signatures). Every
+    /// file must parse, and generations must not repeat.
+    ///
+    /// # Errors
+    /// When a file of the stream can't be parsed or two files have the same
+    /// generation.
+    pub fn stream(
+        &self,
+        signature: &Signature,
+    ) -> Result<(Vec<LogFile<'_>>, Vec<String>), LogError> {
+        let mut files = Vec::new();
+        let mut notes = Vec::new();
+        for entry in &self.logs {
+            let file = LogFile::parse(&entry.bytes).map_err(|error| match error {
+                LogError::Corrupt { at, reason } => LogError::Corrupt {
+                    at,
+                    reason: format!("{}: {reason}", entry.name),
+                },
+                other => LogError::Mismatch(format!("{}: {other}", entry.name)),
+            })?;
+            if file.header.signature != *signature {
+                notes.push(format!(
+                    "{}: left out, it belongs to another log stream ({})",
+                    entry.name, file.header.signature
+                ));
+                continue;
+            }
+            if let Some(LogName::Generation(named)) = entry
+                .name
+                .get(..3)
+                .and_then(|base| LogName::classify(&entry.name, base))
+                && named != file.generation()
+            {
+                return Err(LogError::Mismatch(format!(
+                    "{} holds generation {}, not the one its name says",
+                    entry.name,
+                    file.generation()
+                )));
+            }
+            files.push((entry.name.as_str(), file));
+        }
+        files.sort_by_key(|(_, file)| file.generation());
+        for pair in files.windows(2) {
+            if pair[0].1.generation() == pair[1].1.generation() {
+                return Err(LogError::Mismatch(format!(
+                    "{} and {} both hold generation {}",
+                    pair[0].0,
+                    pair[1].0,
+                    pair[0].1.generation()
+                )));
+            }
+        }
+        Ok((files.into_iter().map(|(_, file)| file).collect(), notes))
+    }
+}
+
+/// Check that `next` follows `previous` in one log stream, as ESE checks it
+/// when it opens the next generation.
+pub(crate) fn check_sequence(previous: &LogFile, next: &LogFile) -> Result<(), LogError> {
+    let (p, n) = (&previous.header, &next.header);
+    if n.generation != p.generation + 1 {
+        return Err(LogError::Mismatch(format!(
+            "generation {} is missing between {} and {}",
+            p.generation + 1,
+            p.generation,
+            n.generation
+        )));
+    }
+    let same_second = |a: Option<super::Timestamp>, b: Option<super::Timestamp>| {
+        a.map(|time| time.time) == b.map(|time| time.time)
+    };
+    if !same_second(p.created, n.previous_created) {
+        return Err(LogError::Mismatch(format!(
+            "generation {} says its predecessor was created at {:?}, generation {} was created \
+             at {:?}: not consecutive files of one log stream",
+            n.generation,
+            n.previous_created.map(|time| time.to_string()),
+            p.generation,
+            p.created.map(|time| time.to_string())
+        )));
+    }
+    let v = n.version;
+    if v.update_minor >= 13 && next.previous_segments_checksum() != 0 {
+        let accumulated = previous.segments_checksum();
+        if accumulated != next.previous_segments_checksum() {
+            return Err(LogError::Mismatch(format!(
+                "generation {} records checksum 0x{:016x} for the segments of generation {}, \
+                 they give 0x{accumulated:016x}",
+                n.generation,
+                next.previous_segments_checksum(),
+                p.generation
+            )));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_names_are_classified() {
+        assert_eq!(LogName::classify("SRU.log", "sru"), Some(LogName::Current));
+        assert_eq!(
+            LogName::classify("sru.chk", "SRU"),
+            Some(LogName::Checkpoint)
+        );
+        assert_eq!(
+            LogName::classify("SRU0001A.log", "SRU"),
+            Some(LogName::Generation(0x1a))
+        );
+        assert_eq!(
+            LogName::classify("edb00000012.log", "edb"),
+            Some(LogName::Generation(0x12))
+        );
+        assert_eq!(LogName::classify("edb0012.log", "edb"), None, "4 digits");
+        assert_eq!(LogName::classify("edb0001G.log", "edb"), None, "not hex");
+        assert_eq!(LogName::classify("MSStmp.log", "MSS"), Some(LogName::Spare));
+        assert_eq!(
+            LogName::classify("MSSres00001.jrs", "MSS"),
+            Some(LogName::Spare)
+        );
+        assert_eq!(LogName::classify("Windows.edb", "MSS"), None);
+        assert_eq!(
+            LogName::base_names(["SRUDB.dat", "SRU.chk", "SRU00004.log", "edbtmp.log", "x"]),
+            ["SRU"]
+        );
+    }
+}

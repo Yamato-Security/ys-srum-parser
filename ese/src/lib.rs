@@ -60,10 +60,12 @@ mod catalog;
 mod checksum;
 mod compression;
 mod header;
+pub mod log;
 mod long_value;
 mod page;
 mod pager;
 mod record;
+mod replay;
 mod rows;
 mod schema;
 mod text;
@@ -71,6 +73,8 @@ mod value;
 mod xpress;
 
 pub use header::{DatabaseState, FileType, Header, LogTime};
+pub use log::LogSet;
+pub use replay::{ReplayOptions, ReplayOutcome, ReplayReport, RolledBack};
 pub use rows::{ROW_LONG_VALUE_LIMIT, Row, Rows};
 pub use schema::{Column, ColumnKind, ColumnType, Index, Table};
 pub use value::{Value, ValueState};
@@ -119,6 +123,9 @@ pub struct Database<'a> {
     pub tables: Vec<Table>,
     /// Damage met opening the database and reading its catalog.
     pub problems: Vec<String>,
+    /// What the transaction log replay did, when the database was opened
+    /// with its logs ([`Database::open_with_logs`]).
+    pub replay: Option<ReplayReport>,
     pages: Pages<'a>,
 }
 
@@ -141,8 +148,77 @@ impl<'a> Database<'a> {
             header,
             tables,
             problems,
+            replay: None,
             pages,
         })
+    }
+
+    /// Open a database file with its transaction logs and checkpoint file,
+    /// replaying in memory the changes of committed transactions still only
+    /// in the logs and rolling back those never committed, as Windows' soft
+    /// recovery (`esentutl /r`) would on a copy. The file and the logs are
+    /// only read.
+    ///
+    /// Replay is refused, with the reason in the report, when the logs
+    /// don't belong to the database, a log generation it needs is missing,
+    /// a log is damaged, a record isn't supported or a page isn't as the
+    /// logs expect; the database then reads as the file is, as with
+    /// [`Database::open`]. A database shut down cleanly needs no replay.
+    ///
+    /// # Errors
+    /// When it isn't an ESE database or its header can't be used.
+    pub fn open_with_logs(file: &'a [u8], logs: &LogSet<'_>) -> Result<Self, Error> {
+        Self::open_with_logs_and_options(file, logs, &ReplayOptions::default())
+    }
+
+    /// [`Database::open_with_logs`] with limits on the replay.
+    ///
+    /// # Errors
+    /// When it isn't an ESE database or its header can't be used.
+    pub fn open_with_logs_and_options(
+        file: &'a [u8],
+        logs: &LogSet<'_>,
+        options: &ReplayOptions,
+    ) -> Result<Self, Error> {
+        let mut problems = Vec::new();
+        let header = Header::parse(file, &mut problems)?;
+        let (report, overlay) = replay::replay(file, &header, logs, options);
+        let mut pages = Pages::new(file, &header);
+        let trailing = pages.trailing_bytes();
+        if trailing > 0 {
+            problems.push(format!("{trailing} bytes after the last whole page"));
+        }
+        if let Some(overlay) = overlay {
+            pages.set_overlay(overlay);
+            // The dirty state is answered by the replay.
+            problems.retain(|problem| !problem.starts_with("dirty shutdown"));
+        }
+        problems.push(report.to_string());
+        let (tables, catalog_problems) = catalog::read(&pages);
+        problems.extend(catalog_problems);
+        Ok(Self {
+            header,
+            tables,
+            problems,
+            replay: Some(report),
+            pages,
+        })
+    }
+
+    /// A copy of the database file with the pages the log replay changed,
+    /// its header marked as shut down cleanly: what `esentutl /r` leaves,
+    /// for tools that read only consistent databases. `None` when no
+    /// replay was applied.
+    #[must_use]
+    pub fn recovered_file(&self) -> Option<Vec<u8>> {
+        let report = self.replay.as_ref().filter(|report| report.applied())?;
+        let overlay = self.pages.overlay()?;
+        Some(replay::recovered_file(
+            self.pages.file(),
+            &self.header,
+            overlay,
+            report,
+        ))
     }
 
     /// Pages in the file after the header and its shadow.
