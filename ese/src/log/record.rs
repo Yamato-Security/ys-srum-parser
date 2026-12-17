@@ -699,7 +699,8 @@ fn path(bytes: &[u8], unicode: bool) -> String {
 }
 
 impl<'b> RecordKind<'b> {
-    /// Decode a whole record (as [`size`] delimits it).
+    /// Decode a whole record, its bytes exactly as its type and size fields
+    /// delimit it.
     ///
     /// # Errors
     /// When the record type is unknown or its parts don't fit its bytes.

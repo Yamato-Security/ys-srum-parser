@@ -1,0 +1,416 @@
+{
+ "scenario": "08-big-transaction-4k",
+ "description": "Small committed transactions, then one committed transaction of 500 inserts and 80 updates (about 300 KB of log records) that spans several 64 KB log files, then more small transactions.",
+ "covers": [
+  "transaction spanning log file boundaries",
+  "many log generations"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "edb",
+  "database": "bulk.edb",
+  "log_file_size_kb": 64,
+  "cache_size_max_pages": 64,
+  "checkpoint_depth_max_bytes": 65536,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 808
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   12
+  ],
+  "log_generation_count": 12,
+  "checkpoint": "(0x5,1,0)",
+  "checkpoint_generation": 5,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "5-12",
+   "log_committed": "0-12",
+   "log_consistent": 5,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 917
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 2352
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 1048576,
+  "database_size_recovered": 1048576,
+  "database_file_pages_changed_by_recovery": 22,
+  "database_data_pages_changed_by_recovery": 20,
+  "recovered_row_dump_sha256": "6186fc1fc8204f566f873805ea603e7947a324d59b510ef5300ceb5970357515",
+  "tree_depths_recovered": [
+   {
+    "name": "IdxGrp",
+    "table": "Bulk",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "edb.log": {
+    "generation": 12,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 5,
+    "last_lgpos": "(0xc,A,0)",
+    "integrity_check_passed": true
+   },
+   "edb00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x5,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x6,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x7,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x8,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0x9,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0xa,F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000B.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 4,
+    "last_lgpos": "(0xb,F,0)",
+    "integrity_check_passed": true
+   },
+   "edbres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, insert Bulk 1-200, clean JetTerm",
+   "work: 10 small committed transactions; one committed transaction of 500 inserts + 80 updates; 6 small committed transactions (insert + delete); then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 18,
+   "rolled_back_level0": 0,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:Bulk": 6,
+   "insert:Bulk": 716,
+   "update:Bulk": 90
+  },
+  "operations_committed": {
+   "delete:Bulk": 6,
+   "insert:Bulk": 716,
+   "update:Bulk": 90
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off)."
+  ],
+  "big_transaction": {
+   "inserts": 500,
+   "updates": 80,
+   "log_files_before_begin": "edb.log edb00001.log edb00002.log edb00003.log edb00004.log edbtmp.log",
+   "log_files_after_commit": "edb.log edb00001.log edb00002.log edb00003.log edb00004.log edb00005.log edb00006.log edb00007.log edb00008.log edb00009.log edb0000A.log edb0000B.log edbtmp.log",
+   "current_generation_at_begin": 5,
+   "current_generation_at_commit": 12
+  }
+ },
+ "expected_rows": {
+  "Bulk": 710
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "Bulk",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Grp",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Payload",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 128
+    },
+    {
+     "name": "Txt",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 1252,
+     "columnid": 129
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Bulk",
+     "key": "+Id",
+     "grbit": 6
+    },
+    {
+     "name": "IdxGrp",
+     "key": "+Grp",
+     "grbit": 0
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "bulk.edb",
+   "kind": "database",
+   "size": 1048576,
+   "sha256": "cc694d2d11cf2a164d371f5f2ed77d31ce8fa8e6ae22447396acb32927c746b7"
+  },
+  {
+   "name": "bulk.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "ebc7f5f0455c6eb1c1ee1232f7f9c82d1dcda420bb7335b69a5f6d4e8de148e9"
+  },
+  {
+   "name": "edb.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "019ed480a13b1e14da665af43ce699c51083dc2c79097961876797219fad8026"
+  },
+  {
+   "name": "edb.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "4bf6a7a8957fc2afceca8ffc7a682cf4c8f2da5c05921087f63c08c28a933321"
+  },
+  {
+   "name": "edb00001.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "e41f29d63d88648c455c8c73fde0b947c0a49d2ea3367ab436507a570ef3c721"
+  },
+  {
+   "name": "edb00002.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "e2aa32e245fac9ec2bf199af332587abd2393ab523b9ff5fb77edad2b4149e13"
+  },
+  {
+   "name": "edb00003.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "4870f424adc320a0cd82f24c5f6d748a534136a8c9be1cc43d85a8b17274bf11"
+  },
+  {
+   "name": "edb00004.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "8002495c7a33402c4397ecc1a117942006b3877aee3b40444cc1043b4a370808"
+  },
+  {
+   "name": "edb00005.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "16a45ffa752019ff32a75ae0669742e78b20ae387138c433e51b725837df7239"
+  },
+  {
+   "name": "edb00006.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "337dd9ac40cde8d1f20050a3792428c50e20c4eb01f9cb12822c9505d21291ac"
+  },
+  {
+   "name": "edb00007.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "b478c4433d136d803af3b6ca648109231768349dfc54a7882791fd4e18c3583d"
+  },
+  {
+   "name": "edb00008.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "ab44cb819fd4581a2b0138505b337bfe67eb09541a0e0b40a462dd2f8938fc8a"
+  },
+  {
+   "name": "edb00009.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "8ba00353d2ff150d42d200ccfa84af8fe2c6847d9733410c4bc28b00e91e03ee"
+  },
+  {
+   "name": "edb0000A.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "4c054a9f590b76ff5ca0c20513a0ee2e78232392625f55d32bed17783a496bf1"
+  },
+  {
+   "name": "edb0000B.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "c32b876ea468dfd1202d1b19b1d1c6f98c34967465f71dfb66b4fe6bdf644cab"
+  },
+  {
+   "name": "edbres00001.jrs",
+   "kind": "reserve-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "edbres00002.jrs",
+   "kind": "reserve-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "edbtmp.log",
+   "kind": "next-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "recovered/bulk.edb",
+   "kind": "recovered-database",
+   "size": 1048576,
+   "sha256": "7a166bf22ba16024c94445c53cea1bc44239cffa6841c876b7f7ba4185fdf5a3"
+  }
+ ]
+}

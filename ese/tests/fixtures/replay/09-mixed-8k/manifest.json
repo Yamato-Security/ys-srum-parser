@@ -1,0 +1,1027 @@
+{
+ "scenario": "09-mixed-8k",
+ "description": "The same mixed workload at every page size: inserts, updates (fixed, variable, multi-valued), long-value changes, deletes, escrow, autoincrement child rows, rollbacks, nested transactions, one larger transaction, and an uncommitted transaction at the crash.",
+ "covers": [
+  "same workload at 4/8/32 KB pages",
+  "mixed operations",
+  "uncommitted transaction at crash"
+ ],
+ "parameters": {
+  "page_size": 8192,
+  "base_name": "edb",
+  "database": "mixed.edb",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 48,
+  "checkpoint_depth_max_bytes": 131072,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 909
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   19
+  ],
+  "log_generation_count": 19,
+  "checkpoint": "(0xF,1,0)",
+  "checkpoint_generation": 15,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "15-19",
+   "log_committed": "0-19",
+   "log_consistent": 17,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 2511
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 5355
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 6291456,
+  "database_size_recovered": 4194304,
+  "database_file_pages_changed_by_recovery": 301,
+  "database_data_pages_changed_by_recovery": 299,
+  "recovered_row_dump_sha256": "a05e9bc2032b84e1ee2b8eb1cb0ec036c8a5d9026994e754d265fa1630c92f37",
+  "tree_depths_recovered": [
+   {
+    "name": "Child",
+    "table": "Child",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Main",
+    "table": "Main",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "IdxCat",
+    "table": "Main",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "IdxName",
+    "table": "Main",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "edb.log": {
+    "generation": 19,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 15,
+    "last_lgpos": "(0x13,10,0)",
+    "integrity_check_passed": true
+   },
+   "edb00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1E,0)",
+    "integrity_check_passed": true
+   },
+   "edb00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1E,0)",
+    "integrity_check_passed": true
+   },
+   "edb00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x5,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x6,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x7,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x8,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 8,
+    "last_lgpos": "(0x9,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 8,
+    "last_lgpos": "(0xa,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000B.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 8,
+    "last_lgpos": "(0xb,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000C.log": {
+    "generation": 12,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 8,
+    "last_lgpos": "(0xc,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000D.log": {
+    "generation": 13,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 10,
+    "last_lgpos": "(0xd,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000E.log": {
+    "generation": 14,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 11,
+    "last_lgpos": "(0xe,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000F.log": {
+    "generation": 15,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 11,
+    "last_lgpos": "(0xf,1E,0)",
+    "integrity_check_passed": true
+   },
+   "edb00010.log": {
+    "generation": 16,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0x10,1E,0)",
+    "integrity_check_passed": true
+   },
+   "edb00011.log": {
+    "generation": 17,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0x11,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00012.log": {
+    "generation": 18,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 15,
+    "last_lgpos": "(0x12,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edbres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, insert Main 1-300 and one Child row each, clean JetTerm",
+   "work: 150 transactions of 1-6 random operations (about 10% rolled back, 5% with a rolled-back nested level, one transaction of 120 operations); then session B leaves a transaction open (3 inserts, 10 updates with LV and MV changes, 5 deletes, 5 escrow updates, 1 autoinc insert) and A commits one more transaction; then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 141,
+   "rolled_back_level0": 14,
+   "inner_committed": 0,
+   "inner_rolled_back": 9,
+   "open_at_end": 1
+  },
+  "operations_executed": {
+   "delete:Child": 47,
+   "delete:Main": 53,
+   "escrow:Main": 109,
+   "insert:Child": 376,
+   "insert:Main": 423,
+   "update:Child": 50,
+   "update:Main": 237
+  },
+  "operations_committed": {
+   "delete:Child": 41,
+   "delete:Main": 42,
+   "escrow:Main": 97,
+   "insert:Child": 363,
+   "insert:Main": 406,
+   "update:Child": 48,
+   "update:Main": 207
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off).",
+   "Session B's transaction is open at the crash; its operations are listed under uncommitted."
+  ]
+ },
+ "expected_rows": {
+  "Child": 322,
+  "Main": 364
+ },
+ "uncommitted": [
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Main",
+   "key": 90001,
+   "detail": {
+    "table": "Main",
+    "row": {
+     "Id": 90001,
+     "Cat": 9,
+     "Amount": -905121,
+     "When": "dt:40e69ff01c71c71c",
+     "Flag": 0,
+     "Mv": [
+      900010,
+      900011
+     ],
+     "Hits": 0
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Main",
+   "key": 90002,
+   "detail": {
+    "table": "Main",
+    "row": {
+     "Id": 90002,
+     "Cat": 6,
+     "Name": "zulu alpha bookmark india november tango victor \u30ed\u30b0",
+     "Amount": 244063,
+     "When": "dt:40e69ff038e38e39",
+     "Flag": 0,
+     "Hits": 0
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Main",
+   "key": 90003,
+   "detail": {
+    "table": "Main",
+    "row": {
+     "Id": 90003,
+     "Cat": 10,
+     "Name": "replay generation yankee november bravo delta page",
+     "Amount": 79147,
+     "When": "dt:40e69ff055555555",
+     "Flag": 0,
+     "Note": "lima whiskey hotel replay lima generation whiskey juliet xray yankee zulu foxtrot papa merge page replay juliet papa escrow delta lima quebec checkpoint yankee november golf whiskey hotel juliet",
+     "Mv": [
+      900030,
+      900031
+     ],
+     "Hits": 0
+    }
+   }
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 1,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 1"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=8750f6f293fceb72f5b3d54aca0d7f973630cb427f3721350da6a5d314b82fa6"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -1
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 2,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 2"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=bcdcfb1c48e82ca0bd31f57177bd50c446e53b5e8a5134ff4dd3f33093d34a80"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -2
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 3,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 3"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=653a290ade8530996279008edff99f51ce51212a4d1027eccd62892e708c504b"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -3
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 4,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 4"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=2c7b225759951b53ec3714fb6075cdb6f2e15b47ac3462572dad6c1e26503401"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -4
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 5,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 5"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=8a13e44093940f38b454868f2cf6f5569ab3230dc48e65364bd221d3bc44fd3b"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -5
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 6,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 6"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=9a43a356bd2b4ba873dbc22fe6260e7b2bea51a396b85fc4572cadd209c3972e"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -6
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 7,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 7"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=fe62a82a2d7c8bc9fbd62697847b77a780efe0570026a145d264c3092d826395"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -7
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 8,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 8"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=5cd01bfb24c7d34e60e9a055fe5bcee896dffe2e2c862fd225ba02886bf286bf"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -8
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 9,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 9"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=bc79cf6b7cb90414fa5aa8f5955ba8963f6fb001444f98f0d4c4513f9e1b881b"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -9
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "update",
+   "table": "Main",
+   "key": 10,
+   "detail": [
+    {
+     "column": "Name",
+     "op": "set",
+     "value": "uncommitted 10"
+    },
+    {
+     "column": "Doc",
+     "op": "set",
+     "value": "lv:len=9000:sha256=f4647c2a17635b8a4ecff2c9d0b43d24c467221683af21d446514a183e93e33e"
+    },
+    {
+     "column": "Mv",
+     "op": "mv-append",
+     "value": -10
+    }
+   ]
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Main",
+   "key": 11
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Main",
+   "key": 12
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Main",
+   "key": 13
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Main",
+   "key": 14
+  },
+  {
+   "session": "B",
+   "op": "delete",
+   "table": "Main",
+   "key": 15
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Main",
+   "key": 16,
+   "detail": {
+    "column": "Hits",
+    "delta": 1000000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Main",
+   "key": 17,
+   "detail": {
+    "column": "Hits",
+    "delta": 1000000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Main",
+   "key": 18,
+   "detail": {
+    "column": "Hits",
+    "delta": 1000000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Main",
+   "key": 19,
+   "detail": {
+    "column": "Hits",
+    "delta": 1000000
+   }
+  },
+  {
+   "session": "B",
+   "op": "escrow",
+   "table": "Main",
+   "key": 20,
+   "detail": {
+    "column": "Hits",
+    "delta": 1000000
+   }
+  },
+  {
+   "session": "B",
+   "op": "insert",
+   "table": "Child",
+   "key": 586,
+   "detail": {
+    "table": "Child",
+    "row": {
+     "Seq": 586,
+     "MainId": 1,
+     "Val": "hex:756e636f6d6d6974746564206368696c64"
+    }
+   }
+  }
+ ],
+ "schema": [
+  {
+   "name": "Main",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Cat",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Name",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 120,
+     "cp": 1200,
+     "columnid": 128
+    },
+    {
+     "name": "Amount",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "When",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "Flag",
+     "coltyp": 1,
+     "type": "Bit",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    },
+    {
+     "name": "Note",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 1252,
+     "columnid": 129
+    },
+    {
+     "name": "Doc",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 256
+    },
+    {
+     "name": "Mv",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 257
+    },
+    {
+     "name": "Hits",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2049,
+     "cb_max": 0,
+     "cp": 0,
+     "default": 0,
+     "columnid": 6
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Main",
+     "key": "+Id",
+     "grbit": 6
+    },
+    {
+     "name": "IdxCat",
+     "key": "+Cat;-Amount",
+     "grbit": 0
+    },
+    {
+     "name": "IdxName",
+     "key": "+Name",
+     "grbit": 8
+    }
+   ]
+  },
+  {
+   "name": "Child",
+   "key_column": "Seq",
+   "columns": [
+    {
+     "name": "Seq",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 21,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "MainId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Val",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 0,
+     "cb_max": 120,
+     "cp": 0,
+     "columnid": 128
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Child",
+     "key": "+Seq",
+     "grbit": 6
+    },
+    {
+     "name": "IdxMain",
+     "key": "+MainId",
+     "grbit": 0
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "edb.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "3be200a03e7718c85cb38025eed7a724eec029e02239589a4d28bd9b522b7d7f"
+  },
+  {
+   "name": "edb.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "f392480a44792c9205f24836fa3120e32e2451ae6e32647a9222bca7cbc00b04"
+  },
+  {
+   "name": "edb00001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c820a60406fafb545755534579bea32887054325efacaaa37d8b60cf0d76d4c5"
+  },
+  {
+   "name": "edb00002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "db5d63780a1e1ed3c32263d4b25901653019dc5da7e71136fbf45c5ba3b3861c"
+  },
+  {
+   "name": "edb00003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "1d258a466e064f4359df51a3e8f774bd0806b46ed3958b1bc19a9f0448958952"
+  },
+  {
+   "name": "edb00004.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "b98a95cf4a6074bc5292a33b5f24e7f1bd6a8922da049d8b1e7aee1af9074a60"
+  },
+  {
+   "name": "edb00005.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "79bd8a03e109c5fb25670cc24f793ed618465e7c956f18f53a0ef067f117638b"
+  },
+  {
+   "name": "edb00006.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "90b09e02834566f67458105aeae95a7e57f2c7046cc93adb74e0f313bba2fd88"
+  },
+  {
+   "name": "edb00007.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "d5d7ebf33095e02f5ec46a69543a068ca7415d0ec932bcfa313e99295b3f9aed"
+  },
+  {
+   "name": "edb00008.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c330487cb2603753a391e2fff2bb3c19b92eb8f20ccc44bf67c935180d2c6cf3"
+  },
+  {
+   "name": "edb00009.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "24f050286c018753491720d553e547c430653e6f7b297e80f504779c70807dba"
+  },
+  {
+   "name": "edb0000A.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "49b2fd7888ef00f0843f8886b527f6a7d818ff45644ae932b8aa9d53581f972d"
+  },
+  {
+   "name": "edb0000B.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "f95f545217ccaad02500b4e9de2134419af0fc81976efdbfe0345a2f4ab8caa3"
+  },
+  {
+   "name": "edb0000C.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "7dd8332411af4c09e3be08a4f3c7c849b04e7b26da6b96a7b3a3744f777b1b4f"
+  },
+  {
+   "name": "edb0000D.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "5a68f7be972bebf4e7bea151b8afddea9eb893df891126c2b028dbab3ffe343a"
+  },
+  {
+   "name": "edb0000E.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "cd3afbfdc2c70abdbcb2ac03d8d95efddd5ff1d606e1cd51569dc24a1441d6e1"
+  },
+  {
+   "name": "edb0000F.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "3593235bf6eb397378a0d6b27d2c0fee0f3eb2a39fa7914b3b2fc05a4d564f7c"
+  },
+  {
+   "name": "edb00010.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "e2d0cf9003f882955e3cb079011ca59b84dbc150f09fc64fa40e213c2e8f82a8"
+  },
+  {
+   "name": "edb00011.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "4f151b07c65ec4d19f6b2269792fbeb9ad87d0b7a8e34940826fc36829faed6c"
+  },
+  {
+   "name": "edb00012.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "ed3908310313013127b6a3b9ea8281edeaceeb6e8a46530312843b25a733aa14"
+  },
+  {
+   "name": "edbres00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbres00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbtmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "mixed.edb",
+   "kind": "database",
+   "size": 6291456,
+   "sha256": "5c3cacc3ef03d745d60ae4b4c3f26ab36c5c379ed479c770fe3c0345d2621cbc"
+  },
+  {
+   "name": "mixed.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "fae3b0616835c60a2bb89a0689a54e33911055b4c441c53f80fd831663b3dd40"
+  },
+  {
+   "name": "recovered/mixed.edb",
+   "kind": "recovered-database",
+   "size": 4194304,
+   "sha256": "15c8da3593e90479312a93c6c56e70a4a84db0822fd16242ff3bf966dafab0f9"
+  }
+ ]
+}

@@ -40,7 +40,7 @@ pub(crate) mod set;
 pub use checkpoint::Checkpoint;
 pub use file::{LogFile, LogFileHeader, RecordItem, SegmentState, Segments};
 pub use record::{Record, RecordKind, RecordType};
-pub use set::{LogName, LogSet};
+pub use set::{LogName, LogSet, MAX_LOG_BYTES};
 
 use crate::bytes::{array_at, u16_at, u32_at, u64_at};
 

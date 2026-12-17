@@ -9,7 +9,7 @@ databases, and on it the Windows System Resource Usage Monitor (`SRUDB.dat`) par
 
 | Crate | Library | What it reads |
 | --- | --- | --- |
-| [`ys-srum-parser-ese`](ese/) | `ese` | ESE databases: header, checksums, B+-trees, the catalog, records, long values, compressed values |
+| [`ys-srum-parser-ese`](ese/) | `ese` | ESE databases: header, checksums, B+-trees, the catalog, records, long values, compressed values; transaction logs, replayed in memory for a dirty database |
 | [`ys-srum-parser`](srum/) | `srum` | `SRUDB.dat`: every provider table, with programs, accounts, times and interfaces decoded |
 
 ## Why these crates
@@ -56,6 +56,8 @@ What the fork adds and fixes:
 | Tests on three real databases (Windows 11 left dirty, Windows 10, Windows Server 2022; DFIRArtifactMuseum, MIT), every entry checked | fork |
 | One workspace and one CI (Linux, macOS, Windows, MSRV, wasm32, cargo-deny), actions pinned by commit | fork |
 | The crates named after the repository (`ys-srum-parser`, `ys-srum-parser-ese`), version 1.0.0, edition 2024, Rust 1.99 | fork |
+| ESE: transaction log reader (checkpoint, log files, records) and soft recovery in memory (`Database::open_with_logs`): committed changes still only in the logs are redone, open transactions rolled back, as `esentutl /r` does on a copy; on 19 scenarios generated with Windows 11's ESE every table, index and long value equals Windows' recovery | fork, ported from Microsoft's ESE (MIT) |
+| ESE: LZ4-compressed values (Windows 11) | fork |
 
 On the eleven databases, all 45,255 entries equal a decoding written independently from
 dissect.esedb's values: time, program, account, FILETIME columns and every other value. 1,100
@@ -84,10 +86,10 @@ their versions are the fork's own: 1.0.0 since the rename; Rust 1.99, edition 20
 srum = { package = "ys-srum-parser", git = "https://github.com/Yamato-Security/ys-srum-parser", rev = "<commit>" }
 ```
 
-Not yet: replaying the transaction logs (`SRU*.log`) into a dirty database; recovering deleted
-records and page slack; Xpress9 and Xpress10 values. Windows 11 24H2's databases (format revision
-0x122 and later, whose page tags need masking) are read as the format documentation describes,
-but no openly licensed one has been tested.
+Not yet: transaction logs of Windows 7 and older (log format version 7, refused with the reason);
+recovering deleted records and page slack; Xpress9 and Xpress10 values. Windows 11 databases (format
+revision 0x122 and later, whose page tags need masking) are tested with databases generated with
+Windows 11's own ESE (`ese/tests/fixtures/replay`).
 
 ## Contributing
 
@@ -105,6 +107,10 @@ published under MIT OR Apache-2.0 before version 1.0.0. It is changed from
 [Sootmark/ese](https://github.com/Sootmark/ese) and
 [Sootmark/srum](https://github.com/Sootmark/srum) (copyright Cyber Experts), whose code stays under
 the MIT License or the Apache License 2.0 (`LICENSE-MIT`, `LICENSE-APACHE`): each Rust file changed
-from them says so in its header. The test databases keep their licences: plaso's (Apache-2.0) and
-DFIRArtifactMuseum's (MIT), each with its licence beside it. libesedb and dissect.esedb were only
-run to write the expected values, never included.
+from them says so in its header. The transaction log reader and replay are ported from Microsoft's
+[Extensible Storage Engine](https://github.com/microsoft/Extensible-Storage-Engine) (copyright
+Microsoft Corporation, MIT License, `ese/LICENSE-MIT-ESE`); the files with portions of it say so in
+their header. The test databases keep their licences: plaso's (Apache-2.0) and DFIRArtifactMuseum's
+(MIT), each with its licence beside it; the log replay fixtures are our own, generated with
+Windows' ESE. libesedb and dissect.esedb were only run to write the expected values, never
+included.

@@ -1,0 +1,948 @@
+{
+ "scenario": "11-ntds-like-8k",
+ "description": "NTDS-like wide table with 7 fixed and 48 tagged columns (sparse; text, integer, binary, long-binary and multi-valued), sparse attribute changes, inserts and deletes.",
+ "covers": [
+  "wide table with many tagged columns",
+  "sparse tagged updates"
+ ],
+ "parameters": {
+  "page_size": 8192,
+  "base_name": "edb",
+  "database": "ntds.dit",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 48,
+  "checkpoint_depth_max_bytes": 131072,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 1111
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   17
+  ],
+  "log_generation_count": 17,
+  "checkpoint": "(0xD,1,0)",
+  "checkpoint_generation": 13,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "13-17",
+   "log_committed": "0-17",
+   "log_consistent": 15,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 2334
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 3003
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 2097152,
+  "database_size_recovered": 2097152,
+  "database_file_pages_changed_by_recovery": 25,
+  "database_data_pages_changed_by_recovery": 23,
+  "recovered_row_dump_sha256": "da9dc3214f843104b56af0f7a108d9b48fb2edd0d6bb9210e05d88211d9d9306",
+  "tree_depths_recovered": [
+   {
+    "name": "datatable",
+    "table": "datatable",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "INDEX_ATTm589800",
+    "table": "datatable",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "edb.log": {
+    "generation": 17,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 13,
+    "last_lgpos": "(0x11,8,0)",
+    "integrity_check_passed": true
+   },
+   "edb00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x5,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x6,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x7,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x8,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 3,
+    "last_lgpos": "(0x9,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 3,
+    "last_lgpos": "(0xa,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000B.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 3,
+    "last_lgpos": "(0xb,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000C.log": {
+    "generation": 12,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 8,
+    "last_lgpos": "(0xc,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000D.log": {
+    "generation": 13,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0xd,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000E.log": {
+    "generation": 14,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0xe,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000F.log": {
+    "generation": 15,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0xf,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00010.log": {
+    "generation": 16,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 12,
+    "last_lgpos": "(0x10,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edbres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, insert 250 objects with 8-23 of the 48 tagged attributes each, clean JetTerm",
+   "work: 100 transactions of 1-3 operations (sparse tagged-attribute set/remove/MV changes, some inserts and deletes); then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 103,
+   "rolled_back_level0": 0,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:datatable": 15,
+   "insert:datatable": 272,
+   "update:datatable": 157
+  },
+  "operations_committed": {
+   "delete:datatable": 15,
+   "insert:datatable": 272,
+   "update:datatable": 157
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off)."
+  ]
+ },
+ "expected_rows": {
+  "datatable": 257
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "datatable",
+   "key_column": "DNT_col",
+   "columns": [
+    {
+     "name": "DNT_col",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "PDNT_col",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "time_col",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "RDNtyp_col",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "cnt_col",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    },
+    {
+     "name": "NCDNT_col",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 6
+    },
+    {
+     "name": "OBJ_col",
+     "coltyp": 1,
+     "type": "Bit",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 7
+    },
+    {
+     "name": "ATTm589800",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 256
+    },
+    {
+     "name": "ATTj589807",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 257
+    },
+    {
+     "name": "ATTq589814",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 258
+    },
+    {
+     "name": "ATTk589821",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 259
+    },
+    {
+     "name": "ATTf589828",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 260
+    },
+    {
+     "name": "ATTb589835",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 261
+    },
+    {
+     "name": "ATTm589842",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 262
+    },
+    {
+     "name": "ATTj589849",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 263
+    },
+    {
+     "name": "ATTm589856",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 264
+    },
+    {
+     "name": "ATTj589863",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 265
+    },
+    {
+     "name": "ATTq589870",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 266
+    },
+    {
+     "name": "ATTk589877",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 267
+    },
+    {
+     "name": "ATTf589884",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 268
+    },
+    {
+     "name": "ATTb589891",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 269
+    },
+    {
+     "name": "ATTm589898",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 270
+    },
+    {
+     "name": "ATTj589905",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 271
+    },
+    {
+     "name": "ATTm589912",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 272
+    },
+    {
+     "name": "ATTj589919",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 273
+    },
+    {
+     "name": "ATTq589926",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 274
+    },
+    {
+     "name": "ATTk589933",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 275
+    },
+    {
+     "name": "ATTf589940",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 276
+    },
+    {
+     "name": "ATTb589947",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 277
+    },
+    {
+     "name": "ATTm589954",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 278
+    },
+    {
+     "name": "ATTj589961",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 279
+    },
+    {
+     "name": "ATTm589968",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 280
+    },
+    {
+     "name": "ATTj589975",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 281
+    },
+    {
+     "name": "ATTq589982",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 282
+    },
+    {
+     "name": "ATTk589989",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 283
+    },
+    {
+     "name": "ATTf589996",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 284
+    },
+    {
+     "name": "ATTb590003",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 285
+    },
+    {
+     "name": "ATTm590010",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 286
+    },
+    {
+     "name": "ATTj590017",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 287
+    },
+    {
+     "name": "ATTm590024",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 288
+    },
+    {
+     "name": "ATTj590031",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 289
+    },
+    {
+     "name": "ATTq590038",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 290
+    },
+    {
+     "name": "ATTk590045",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 291
+    },
+    {
+     "name": "ATTf590052",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 292
+    },
+    {
+     "name": "ATTb590059",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 293
+    },
+    {
+     "name": "ATTm590066",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 294
+    },
+    {
+     "name": "ATTj590073",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 295
+    },
+    {
+     "name": "ATTm590080",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 296
+    },
+    {
+     "name": "ATTj590087",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 297
+    },
+    {
+     "name": "ATTq590094",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 298
+    },
+    {
+     "name": "ATTk590101",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 299
+    },
+    {
+     "name": "ATTf590108",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 300
+    },
+    {
+     "name": "ATTb590115",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1026,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 301
+    },
+    {
+     "name": "ATTm590122",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 2,
+     "cb_max": 255,
+     "cp": 1200,
+     "columnid": 302
+    },
+    {
+     "name": "ATTj590129",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 303
+    }
+   ],
+   "indexes": [
+    {
+     "name": "DNT_index",
+     "key": "+DNT_col",
+     "grbit": 6
+    },
+    {
+     "name": "PDNT_index",
+     "key": "+PDNT_col;+RDNtyp_col",
+     "grbit": 0
+    },
+    {
+     "name": "INDEX_ATTm589800",
+     "key": "+ATTm589800",
+     "grbit": 8
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "edb.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "d0dfba4c190ab5cc93112c40af8c8f09138151dd53dd5dc752408efd7d657bd6"
+  },
+  {
+   "name": "edb.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "33c412c4e98318cdb50c85178982a3c99ea5ad0948f5a8326d7760d46a822b1e"
+  },
+  {
+   "name": "edb00001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "a360eb904c75cb472cd1e92ad676b31370402c9524e9cf58ad81239987ab3507"
+  },
+  {
+   "name": "edb00002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "f5467736e29a0571e899da04beab4bb952d64cf5b1f2bce0b84bc063cf347ecd"
+  },
+  {
+   "name": "edb00003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "7ec41d7cc2b1bb351b0b31b31a97023db18ced86c4b2083c8e426b6dd28800eb"
+  },
+  {
+   "name": "edb00004.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "e35d58a532a67f4c540e8c037f343e5ec268a63e79fda3f5546b3115165fc067"
+  },
+  {
+   "name": "edb00005.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c6c8e2ab19e336d1c989b9dce117dbc077e2b23635a3581eeab104cba86d106b"
+  },
+  {
+   "name": "edb00006.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "33f7a407f3003ae5361bbfe5db9ef1d589efe303d567c8b4fb22d1e711fdb303"
+  },
+  {
+   "name": "edb00007.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "bf8ed13814c5df4d01cce08c616073ba66f323a238466463b5a84d835ddb2ec1"
+  },
+  {
+   "name": "edb00008.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c503054db38a816e6be5b336ee8ad645bf68ae4159726932c2156c9543dfe1ab"
+  },
+  {
+   "name": "edb00009.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "602b1bc10e77f0716fc3fa8d6609f208217191f5a0ae83d4cbd5fedaf5dec754"
+  },
+  {
+   "name": "edb0000A.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "c0b0c400bdcaaca574c196935c676ae791905b98192865e554064d70dbe23459"
+  },
+  {
+   "name": "edb0000B.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "451c28489ba98dce582d5c9d088a056daaddd45096d1d5e42987df26f486be2c"
+  },
+  {
+   "name": "edb0000C.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "91df7a62b3ff51adf4ae8b7e465c44bc88dff30fd0e927d9e7599a7b285ef752"
+  },
+  {
+   "name": "edb0000D.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "d8f8be21e63ada66fba4b13fcec179c9c35ee5ce3a7e1951729219bd32e10ffb"
+  },
+  {
+   "name": "edb0000E.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "78ea9aa24ab1660fd3e4de9279af679eb663d6fed8090aa5cc662566193e7582"
+  },
+  {
+   "name": "edb0000F.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "ce090a2e3931ec07272ad4c699350e3f37dea0417d903e915508ee9c5fe019c7"
+  },
+  {
+   "name": "edb00010.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "8460851c2576e2f33bc533f518c0503dd65b40cec38100340e710d7beef62f01"
+  },
+  {
+   "name": "edbres00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbres00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbtmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "ntds.dit",
+   "kind": "database",
+   "size": 2097152,
+   "sha256": "afd3f8266136b2a2c34720e49b5a43144349b81581918c417c11e92124f93ade"
+  },
+  {
+   "name": "ntds.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "77be5e32a91e1b84fe9c7576644acb1a0e1d9c67a30ddf88fd0e7c39c23a6dab"
+  },
+  {
+   "name": "recovered/ntds.dit",
+   "kind": "recovered-database",
+   "size": 2097152,
+   "sha256": "20d6180d6fe7084b4167e4825d3550e1d52cfdb57a410b2ad355a4bae80a254e"
+  }
+ ]
+}

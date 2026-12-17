@@ -1,0 +1,618 @@
+{
+ "scenario": "06-secondary-indexes-8k",
+ "description": "Three tables with unique, non-unique, descending, multi-column and multi-valued secondary indexes (one table has no primary index), with inserts, deletes and updates of indexed columns.",
+ "covers": [
+  "secondary index updates",
+  "unique and non-unique indexes",
+  "multi-valued index",
+  "table without primary index"
+ ],
+ "parameters": {
+  "page_size": 8192,
+  "base_name": "edb",
+  "database": "people.edb",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 48,
+  "checkpoint_depth_max_bytes": 131072,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 606
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   11
+  ],
+  "log_generation_count": 11,
+  "checkpoint": "(0x7,4,0)",
+  "checkpoint_generation": 7,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "7-11",
+   "log_committed": "0-11",
+   "log_consistent": 8,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 5432
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 8192,
+   "dbtime": 8306
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 2097152,
+  "database_size_recovered": 2097152,
+  "database_file_pages_changed_by_recovery": 40,
+  "database_data_pages_changed_by_recovery": 38,
+  "recovered_row_dump_sha256": "65c70a7fca20d00b0cfa5c97fe6cf7b0c16ab603ddb8ea6182326bc23fe5d305",
+  "tree_depths_recovered": [
+   {
+    "name": "Journal",
+    "table": "Journal",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Orders",
+    "table": "Orders",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "IdxCode",
+    "table": "Orders",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "IdxPerson",
+    "table": "Orders",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "IdxStatus",
+    "table": "Orders",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "People",
+    "table": "People",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "IdxEmail",
+    "table": "People",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "IdxName",
+    "table": "People",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "IdxTags",
+    "table": "People",
+    "type": "Idx",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "edb.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xb,1,0)",
+    "integrity_check_passed": true
+   },
+   "edb00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x5,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x6,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 2,
+    "last_lgpos": "(0x7,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0x8,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0x9,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb0000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xa,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edbres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, People 300, Orders 600, Journal 200 rows, clean JetTerm",
+   "work: 100 transactions of 3-8 random operations over People/Orders/Journal (indexed-column updates, inserts, deletes; about 5% rolled back); then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 100,
+   "rolled_back_level0": 4,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:Journal": 42,
+   "delete:Orders": 33,
+   "delete:People": 56,
+   "insert:Journal": 233,
+   "insert:Orders": 647,
+   "insert:People": 344,
+   "update:Journal": 42,
+   "update:Orders": 72,
+   "update:People": 168
+  },
+  "operations_committed": {
+   "delete:Journal": 42,
+   "delete:Orders": 31,
+   "delete:People": 55,
+   "insert:Journal": 232,
+   "insert:Orders": 646,
+   "insert:People": 343,
+   "update:Journal": 38,
+   "update:Orders": 71,
+   "update:People": 162
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off)."
+  ]
+ },
+ "expected_rows": {
+  "Journal": 190,
+  "Orders": 615,
+  "People": 288
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "People",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Email",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 4,
+     "cb_max": 120,
+     "cp": 1252,
+     "columnid": 128
+    },
+    {
+     "name": "Last",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 80,
+     "cp": 1200,
+     "columnid": 129
+    },
+    {
+     "name": "First",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 80,
+     "cp": 1200,
+     "columnid": 130
+    },
+    {
+     "name": "Age",
+     "coltyp": 3,
+     "type": "Short",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Tags",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 1026,
+     "cb_max": 60,
+     "cp": 1200,
+     "columnid": 256
+    },
+    {
+     "name": "Score",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_People",
+     "key": "+Id",
+     "grbit": 6
+    },
+    {
+     "name": "IdxEmail",
+     "key": "+Email",
+     "grbit": 5
+    },
+    {
+     "name": "IdxName",
+     "key": "+Last;+First",
+     "grbit": 0
+    },
+    {
+     "name": "IdxAge",
+     "key": "-Age",
+     "grbit": 8
+    },
+    {
+     "name": "IdxTags",
+     "key": "+Tags",
+     "grbit": 8
+    }
+   ]
+  },
+  {
+   "name": "Orders",
+   "key_column": "OrderId",
+   "columns": [
+    {
+     "name": "OrderId",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "PersonId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Amount",
+     "coltyp": 5,
+     "type": "Currency",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "Status",
+     "coltyp": 2,
+     "type": "UnsignedByte",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "Code",
+     "coltyp": 16,
+     "type": "GUID",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Orders",
+     "key": "+OrderId",
+     "grbit": 6
+    },
+    {
+     "name": "IdxPerson",
+     "key": "+PersonId",
+     "grbit": 0
+    },
+    {
+     "name": "IdxStatus",
+     "key": "+Status",
+     "grbit": 8
+    },
+    {
+     "name": "IdxCode",
+     "key": "+Code",
+     "grbit": 1
+    }
+   ]
+  },
+  {
+   "name": "Journal",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Msg",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 200,
+     "cp": 1200,
+     "columnid": 128
+    },
+    {
+     "name": "At",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    }
+   ],
+   "indexes": [
+    {
+     "name": "IdxJournalId",
+     "key": "+Id",
+     "grbit": 5
+    },
+    {
+     "name": "IdxAt",
+     "key": "+At",
+     "grbit": 0
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "edb.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "06aa519ec1c95bf4a4c90079380a5623d0e711b39bdc814353466b8fd018c091"
+  },
+  {
+   "name": "edb.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "91a18f7ea73f777e3f78de8c6f34e2544e4783e184fc5cef8e926b89575b3c1a"
+  },
+  {
+   "name": "edb00001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "9412513ae41136efc606544a9d60d2d9c6a32f36a07351f1119a49b79fb4ce77"
+  },
+  {
+   "name": "edb00002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "0c4e2ade10cbd79d05304c24ca308dc77124fa9349e92a0c272364580761db82"
+  },
+  {
+   "name": "edb00003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "1e306ecfc9cbfeb0e459c048523d04c84bfab94c94d4fc83a4ceab54cb08ff03"
+  },
+  {
+   "name": "edb00004.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "2ad5f3f1e055a1c10f0262a1f516e25eae134e689fad8d5c3df7a24bb6d7f80f"
+  },
+  {
+   "name": "edb00005.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "8d273ade063588898dcf169354ae010e8747cd41e8a6a6d085c7eb2132fdc419"
+  },
+  {
+   "name": "edb00006.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "fdee0e95665564626776c7da8cc04cacbfa4c64e0f9c073ea9f41dc312a664b9"
+  },
+  {
+   "name": "edb00007.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "0576df449f172b97d365e16bd222853c38f564dc4bbff02ce50fb07b0515a1be"
+  },
+  {
+   "name": "edb00008.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "1af216a5847f9435317cfbfc9d12a14a803a55756124fcfbd497e596909c7d91"
+  },
+  {
+   "name": "edb00009.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "ce2460aefc9edefb5ff43193fec061746e77dd2b59c53f7142f88e949d2510aa"
+  },
+  {
+   "name": "edb0000A.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "910f556d031c43b77d2a3baa928a94b0aa62992cd37fce4aa3b4ebc9cd82a10b"
+  },
+  {
+   "name": "edbres00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbres00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbtmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "people.edb",
+   "kind": "database",
+   "size": 2097152,
+   "sha256": "b4a3ce81508578d1be128636f94e0a3cce8758d71cd3e064e68d305b4c1b519a"
+  },
+  {
+   "name": "people.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "dd05deab06de1a0e275c8e2c0a33446c7077f26ef3488e661d0be8cf7ee9905a"
+  },
+  {
+   "name": "recovered/people.edb",
+   "kind": "recovered-database",
+   "size": 2097152,
+   "sha256": "632c0e7e56d8224b8a035d7f14b6c7e84df70e2746c2235824a26689f3369f25"
+  }
+ ]
+}

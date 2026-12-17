@@ -21,8 +21,10 @@
 //! `ntds.dit`, File History catalogs and the rest. Read from Joachim Metz's
 //! [format documentation] and Microsoft's [MS-XCA] for compressed values.
 //!
-//! Read-only and dependency-free, for evidence: nothing is written, the
-//! transaction logs are not replayed, and the file is borrowed, not copied.
+//! Read-only and dependency-free, for evidence: nothing is written, and the
+//! file is borrowed, not copied. A dirty database's transaction logs can be
+//! replayed in memory ([`Database::open_with_logs`], [`log`]), as Windows'
+//! soft recovery would, the pages they change kept in an overlay.
 //!
 //! ```no_run
 //! # fn main() -> Result<(), Box<dyn std::error::Error>> {

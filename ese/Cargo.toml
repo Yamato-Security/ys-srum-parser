@@ -7,12 +7,12 @@ authors = ["Florian Amette", "Zach Mathis (@yamatosecurity)"]
 publish = false
 edition = "2024"
 rust-version = "1.99"
-description = "Read-only reader of Microsoft ESE (JET Blue) database files for forensics (SRUM, WebCache, Windows Search, NTDS): header, checksums, B+-trees, the catalog, records, long values and compressed values, damage reported rather than fatal."
+description = "Read-only reader of Microsoft ESE (JET Blue) database files for forensics (SRUM, WebCache, Windows Search, NTDS): header, checksums, B+-trees, the catalog, records, long values and compressed values, damage reported rather than fatal; transaction logs replayed in memory for dirty databases."
 license = "RPL-1.5 AND (MIT OR Apache-2.0)"
 repository = "https://github.com/Yamato-Security/ys-srum-parser"
 keywords = ["forensics", "dfir", "incident-response", "ese", "srum"]
 # Sources only: test fixtures stay in the repository.
-include = ["/src", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
+include = ["/src", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT", "/LICENSE-MIT-ESE"]
 
 [lib]
 name = "ese"

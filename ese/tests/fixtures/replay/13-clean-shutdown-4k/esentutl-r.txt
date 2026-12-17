@@ -1,0 +1,12 @@
+exit code: 0
+
+Initiating RECOVERY mode...
+    Logfile base name: edb
+            Log files: .
+         System files: .
+   Database Directory: .
+
+Performing soft recovery...
+
+Operation completed successfully in 0.0 seconds.
+

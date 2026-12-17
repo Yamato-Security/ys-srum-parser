@@ -1,0 +1,758 @@
+{
+ "scenario": "10-srum-like-4k",
+ "description": "SRUM-like tables (id map with IdType/IdIndex/IdBlob, two provider tables with AutoIncId, TimeStamp, AppId, UserId and LongLong counters, a checkpoint row) written in hourly batches, with new id-map entries, a checkpoint row update per batch and pruning deletes.",
+ "covers": [
+  "SRUM-like schema",
+  "autoincrement",
+  "periodic batches",
+  "many 64 KB log generations"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "SRU",
+  "database": "SRUDB.dat",
+  "log_file_size_kb": 64,
+  "cache_size_max_pages": 64,
+  "checkpoint_depth_max_bytes": 65536,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 1010
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   12
+  ],
+  "log_generation_count": 12,
+  "checkpoint": "(0x7,5,0)",
+  "checkpoint_generation": 7,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "7-12",
+   "log_committed": "0-12",
+   "log_consistent": 7,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 1138
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 2828
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 1048576,
+  "database_size_recovered": 1048576,
+  "database_file_pages_changed_by_recovery": 17,
+  "database_data_pages_changed_by_recovery": 15,
+  "recovered_row_dump_sha256": "8b7b578113dba7059843e1c967a49f8a58c44583233daf0ad8e88a7efca2071b",
+  "tree_depths_recovered": [
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "SruDbIdMapTable",
+    "table": "SruDbIdMapTable",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "{973F5D5C-1D90-4944-BE8E-24B94231A174}",
+    "table": "{973F5D5C-1D90-4944-BE8E-24B94231A174}",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}",
+    "table": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "IdxTimeStamp",
+    "table": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}",
+    "type": "Idx",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "SRU.log": {
+    "generation": 12,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xc,3,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x5,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x6,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x7,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0x8,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU00009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0x9,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU0000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xa,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRU0000B.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xb,F,0)",
+    "integrity_check_passed": true
+   },
+   "SRUres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "SRUres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "SRUtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database and the four tables, 40 id-map entries (4 users, 36 apps), 12 hourly batches, clean JetTerm",
+   "work: 24 more hourly batches (app usage rows, network rows, checkpoint-row update), a new id-map entry every 6 hours, pruning of rows older than 16 hours every 8 hours; then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 80,
+   "rolled_back_level0": 0,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:{973F5D5C-1D90-4944-BE8E-24B94231A174}": 68,
+   "delete:{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": 188,
+   "insert:SruDbCheckpointTable": 1,
+   "insert:SruDbIdMapTable": 44,
+   "insert:{973F5D5C-1D90-4944-BE8E-24B94231A174}": 160,
+   "insert:{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": 426,
+   "update:SruDbCheckpointTable": 36
+  },
+  "operations_committed": {
+   "delete:{973F5D5C-1D90-4944-BE8E-24B94231A174}": 68,
+   "delete:{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": 188,
+   "insert:SruDbCheckpointTable": 1,
+   "insert:SruDbIdMapTable": 44,
+   "insert:{973F5D5C-1D90-4944-BE8E-24B94231A174}": 160,
+   "insert:{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": 426,
+   "update:SruDbCheckpointTable": 36
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off)."
+  ]
+ },
+ "expected_rows": {
+  "SruDbCheckpointTable": 1,
+  "SruDbIdMapTable": 44,
+  "{973F5D5C-1D90-4944-BE8E-24B94231A174}": 92,
+  "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}": 238
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "SruDbIdMapTable",
+   "key_column": "IdIndex",
+   "columns": [
+    {
+     "name": "IdType",
+     "coltyp": 2,
+     "type": "UnsignedByte",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "IdIndex",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "IdBlob",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 256
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_IdIndex",
+     "key": "+IdIndex",
+     "grbit": 6
+    },
+    {
+     "name": "IdxTypeIndex",
+     "key": "+IdType;+IdIndex",
+     "grbit": 0
+    }
+   ]
+  },
+  {
+   "name": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}",
+   "key_column": "AutoIncId",
+   "columns": [
+    {
+     "name": "AutoIncId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 21,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "TimeStamp",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "AppId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "UserId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "ForegroundCycleTime",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    },
+    {
+     "name": "BackgroundCycleTime",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 6
+    },
+    {
+     "name": "FaceTime",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 7
+    },
+    {
+     "name": "ForegroundContextSwitches",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 8
+    },
+    {
+     "name": "BackgroundContextSwitches",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 9
+    },
+    {
+     "name": "ForegroundBytesRead",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 10
+    },
+    {
+     "name": "ForegroundBytesWritten",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 11
+    },
+    {
+     "name": "ForegroundNumReadOperations",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 12
+    },
+    {
+     "name": "ForegroundNumWriteOperations",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 13
+    },
+    {
+     "name": "ForegroundNumberOfFlushes",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 14
+    },
+    {
+     "name": "BackgroundBytesRead",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 15
+    },
+    {
+     "name": "BackgroundBytesWritten",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 16
+    },
+    {
+     "name": "BackgroundNumReadOperations",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 17
+    },
+    {
+     "name": "BackgroundNumWriteOperations",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 18
+    },
+    {
+     "name": "BackgroundNumberOfFlushes",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 19
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_AutoIncId",
+     "key": "+AutoIncId",
+     "grbit": 6
+    },
+    {
+     "name": "IdxTimeStamp",
+     "key": "+TimeStamp",
+     "grbit": 0
+    }
+   ]
+  },
+  {
+   "name": "{973F5D5C-1D90-4944-BE8E-24B94231A174}",
+   "key_column": "AutoIncId",
+   "columns": [
+    {
+     "name": "AutoIncId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 21,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "TimeStamp",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "AppId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "UserId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "InterfaceLuid",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    },
+    {
+     "name": "L2ProfileId",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 6
+    },
+    {
+     "name": "L2ProfileFlags",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 7
+    },
+    {
+     "name": "BytesSent",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 8
+    },
+    {
+     "name": "BytesRecvd",
+     "coltyp": 15,
+     "type": "LongLong",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 9
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_AutoIncId",
+     "key": "+AutoIncId",
+     "grbit": 6
+    },
+    {
+     "name": "IdxTimeStamp",
+     "key": "+TimeStamp",
+     "grbit": 0
+    }
+   ]
+  },
+  {
+   "name": "SruDbCheckpointTable",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Time",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Count",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Id",
+     "key": "+Id",
+     "grbit": 6
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "SRU.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "a48d000f1d1dc03aff253c64bc3a44281a160f6ad315a15b4d0fee531e5be30e"
+  },
+  {
+   "name": "SRU.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "f4b48a721608da548ae2dc603e3236b127ca9cccc54559a2372ad565652204cc"
+  },
+  {
+   "name": "SRU00001.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "ce593d3ba16179aae1caae2c3aa9d942a5f3ba741feb0b781db0f4348c7ba401"
+  },
+  {
+   "name": "SRU00002.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "470bfb865df40f952d0b94706ba8484f019cdff3a27ce2515d0751b132a8ddfb"
+  },
+  {
+   "name": "SRU00003.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "38e6614d20df598440edb3a78a5f4867f07190b7633744e7991c32f04e3c976b"
+  },
+  {
+   "name": "SRU00004.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "2dfb9d899f53be1f056790a0123599af79c9bc7a6a7f30c07109d607c99b2a2b"
+  },
+  {
+   "name": "SRU00005.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "e27ab1d50164437611f7309adf1de9a47916db5f4053de24d65177b49758af36"
+  },
+  {
+   "name": "SRU00006.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "675c28412c9703f2ef23adf053d8c163d6342aa536ae8e38650bbfb49cfebec5"
+  },
+  {
+   "name": "SRU00007.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "961700b1eb9c945eaa9c1530ef8a097d93951f3b71f937b179c69931264912a3"
+  },
+  {
+   "name": "SRU00008.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "a3b3332d84d4a76dfb480850bab21bfbf6a6856526c2c41d225a805a8f90d10a"
+  },
+  {
+   "name": "SRU00009.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "15a1c2cadad03f92232b199320d19820fd000d94fcaf30e7557d4068216d71e6"
+  },
+  {
+   "name": "SRU0000A.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "ad99c74533619fe31d7625990114ca3e2b685e28335754205c5e73813442da9b"
+  },
+  {
+   "name": "SRU0000B.log",
+   "kind": "log",
+   "size": 65536,
+   "sha256": "574ec655aade587a302b83800e161820e7aacb73d4abe4d617c98e4a3e941621"
+  },
+  {
+   "name": "SRUDB.dat",
+   "kind": "database",
+   "size": 1048576,
+   "sha256": "c14dd9e3098313996e12e7610a888303f914da535ed60f0c79bff9b5dc8f68a6"
+  },
+  {
+   "name": "SRUDB.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "2d694d2e3799fb4ef6dcc03862ab826a01b97e72f992b081aed52aed82d7790b"
+  },
+  {
+   "name": "SRUres00001.jrs",
+   "kind": "reserve-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "SRUres00002.jrs",
+   "kind": "reserve-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "SRUtmp.log",
+   "kind": "next-log",
+   "size": 65536,
+   "sha256": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  {
+   "name": "recovered/SRUDB.dat",
+   "kind": "recovered-database",
+   "size": 1048576,
+   "sha256": "ab2c67e79bd3f93bae04b2fcf9fb8c7d37dd6f229951087dcc65652aa31ae8a5"
+  }
+ ]
+}

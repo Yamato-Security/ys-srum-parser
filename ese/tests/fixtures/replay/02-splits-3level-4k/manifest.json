@@ -1,0 +1,346 @@
+{
+ "scenario": "02-splits-3level-4k",
+ "description": "256 records of about 1.8 KB with 184-byte binary keys in 32 long-prefix groups, inserted in random order (8 per transaction), so leaf and internal pages split and the primary tree grows to 3 levels; plus a non-unique secondary index.",
+ "covers": [
+  "page splits",
+  "multi-level (3-level) tree",
+  "secondary index inserts"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "V01",
+  "database": "WebCacheV01.dat",
+  "log_file_size_kb": 256,
+  "cache_size_max_pages": 64,
+  "checkpoint_depth_max_bytes": 262144,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": false,
+  "end": "kill",
+  "seed": 202
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   5
+  ],
+  "log_generation_count": 5,
+  "checkpoint": "(0x3,1,0)",
+  "checkpoint_generation": 3,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "3-5",
+   "log_committed": "0-5",
+   "log_consistent": 3,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 319
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 1890
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 3145728,
+  "database_size_recovered": 2097152,
+  "database_file_pages_changed_by_recovery": 298,
+  "database_data_pages_changed_by_recovery": 296,
+  "recovered_row_dump_sha256": "052fa6a6c76697191fc71a580855c200f7e57a06810018955f77efeba2a7f413",
+  "tree_depths_recovered": [
+   {
+    "name": "Container",
+    "table": "Container",
+    "type": "Pri",
+    "depth": 3
+   },
+   {
+    "name": "IdxSeq",
+    "table": "Container",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "V01.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 3,
+    "last_lgpos": "(0x5,15,0)",
+    "integrity_check_passed": true
+   },
+   "V0100001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,3F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,3F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,3F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,3F,0)",
+    "integrity_check_passed": true
+   },
+   "V01res00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "V01res00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "V01tmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "work: create table, insert 256 records (32 key groups x 8) in random order, 8 per committed transaction; then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 32,
+   "rolled_back_level0": 0,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "insert:Container": 256
+  },
+  "operations_committed": {
+   "insert:Container": 256
+  },
+  "notes": []
+ },
+ "expected_rows": {
+  "Container": 256
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "Container",
+   "key_column": "Key",
+   "columns": [
+    {
+     "name": "Key",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 4,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 128
+    },
+    {
+     "name": "Seq",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "P1",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 129
+    },
+    {
+     "name": "P2",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 130
+    },
+    {
+     "name": "P3",
+     "coltyp": 9,
+     "type": "Binary",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 0,
+     "columnid": 131
+    },
+    {
+     "name": "T1",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 1252,
+     "columnid": 132
+    },
+    {
+     "name": "Url",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 254,
+     "cp": 1200,
+     "columnid": 133
+    },
+    {
+     "name": "Blob",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 256
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Container",
+     "key": "+Key",
+     "grbit": 6
+    },
+    {
+     "name": "IdxSeq",
+     "key": "+Seq",
+     "grbit": 0
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "V01.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "31d71a67147544e322a86ff5c5dcd6405012c7d52991ca37c665a3ef9d96e3a4"
+  },
+  {
+   "name": "V01.log",
+   "kind": "log",
+   "size": 262144,
+   "sha256": "e01ff4c1bd9546800ac9364bd8bddb8403a8d747f9aebc5e43cc2e589a247a79"
+  },
+  {
+   "name": "V0100001.log",
+   "kind": "log",
+   "size": 262144,
+   "sha256": "0bb21dc1443c5a139fc1b7e12624a82a7e65562fe5330fb14e4fd89a1c2e7bc0"
+  },
+  {
+   "name": "V0100002.log",
+   "kind": "log",
+   "size": 262144,
+   "sha256": "5c8e4c0e6eb11e751e45e384f99e01ede33cf1a48a08b5b1c38767772fc00d0c"
+  },
+  {
+   "name": "V0100003.log",
+   "kind": "log",
+   "size": 262144,
+   "sha256": "cd3a07befc2b31835ca3b0cc4000fd737fd63303b1596990b7528d504309e246"
+  },
+  {
+   "name": "V0100004.log",
+   "kind": "log",
+   "size": 262144,
+   "sha256": "c5b99fd5a74e453f22e569f546171d7418aa25cfaf62223a73de3dd597abb1f1"
+  },
+  {
+   "name": "V01res00001.jrs",
+   "kind": "reserve-log",
+   "size": 262144,
+   "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90"
+  },
+  {
+   "name": "V01res00002.jrs",
+   "kind": "reserve-log",
+   "size": 262144,
+   "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90"
+  },
+  {
+   "name": "V01tmp.log",
+   "kind": "next-log",
+   "size": 262144,
+   "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90"
+  },
+  {
+   "name": "WebCacheV01.dat",
+   "kind": "database",
+   "size": 3145728,
+   "sha256": "212a523079e78aad8bd1a868e0ec5a396339856bcd8010ff69a8a0ee51d58954"
+  },
+  {
+   "name": "WebCacheV01.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "b5b0b61f23bfc125c0be4c5a32352bb35f41f96a0d330e0f2030a21d2dc394f9"
+  },
+  {
+   "name": "recovered/WebCacheV01.dat",
+   "kind": "recovered-database",
+   "size": 2097152,
+   "sha256": "2f7d75609d2ea52cc3fd4ecf1d18853b90984ccf08f38a23e8ef703f02fc553d"
+  }
+ ]
+}

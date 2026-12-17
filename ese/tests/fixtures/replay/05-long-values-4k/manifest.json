@@ -1,0 +1,463 @@
+{
+ "scenario": "05-long-values-4k",
+ "description": "LongBinary/LongText values of 2-40 KB (long-value tree): inserted, replaced larger and smaller, appended, overwritten in the middle, truncated and extended with JET_bitSetSizeLV, set to NULL, forced separate, and rows with long values deleted; one transaction rolled back.",
+ "covers": [
+  "long values insert/grow/shrink/overwrite/append/delete",
+  "separated small long values"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "V01",
+  "database": "blobs.dat",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 64,
+  "checkpoint_depth_max_bytes": 131072,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": true,
+  "end": "kill",
+  "seed": 505
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   15
+  ],
+  "log_generation_count": 15,
+  "checkpoint": "(0xB,1,0)",
+  "checkpoint_generation": 11,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "11-15",
+   "log_committed": "0-15",
+   "log_consistent": 13,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 1196
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 2503
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 3145728,
+  "database_size_recovered": 2097152,
+  "database_file_pages_changed_by_recovery": 280,
+  "database_data_pages_changed_by_recovery": 278,
+  "recovered_row_dump_sha256": "fbe2578f179aff88f78d312dabf1304b0d80ccbb5005e63e0e4d7577aa1cf07d",
+  "tree_depths_recovered": [
+   {
+    "name": "Blobs",
+    "table": "Blobs",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "V01.log": {
+    "generation": 15,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 11,
+    "last_lgpos": "(0xf,4,0)",
+    "integrity_check_passed": true
+   },
+   "V0100001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100004.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100005.log": {
+    "generation": 5,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x5,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100006.log": {
+    "generation": 6,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x6,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100007.log": {
+    "generation": 7,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 6,
+    "last_lgpos": "(0x7,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100008.log": {
+    "generation": 8,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 6,
+    "last_lgpos": "(0x8,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V0100009.log": {
+    "generation": 9,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 6,
+    "last_lgpos": "(0x9,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V010000A.log": {
+    "generation": 10,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 6,
+    "last_lgpos": "(0xa,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V010000B.log": {
+    "generation": 11,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xb,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V010000C.log": {
+    "generation": 12,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 7,
+    "last_lgpos": "(0xc,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V010000D.log": {
+    "generation": 13,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 9,
+    "last_lgpos": "(0xd,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V010000E.log": {
+    "generation": 14,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 10,
+    "last_lgpos": "(0xe,1F,0)",
+    "integrity_check_passed": true
+   },
+   "V01res00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "V01res00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "V01tmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "setup: create database, insert 24 rows with Data 2-24 KB, Body 0.5-5 K chars, Small 50-200 bytes (ids 1-4 forced separate), clean JetTerm",
+   "work: insert 10 rows with 8-36 KB values; grow 6, shrink 6, append 6, overwrite 6, truncate 4, extend 3, append+overwrite 3, Body replace/append 5, Small grown 3; one rolled-back transaction; set Data NULL on 4; delete 5 rows; then TerminateProcess"
+  ],
+  "transactions": {
+   "committed_level0": 67,
+   "rolled_back_level0": 1,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:Blobs": 6,
+   "insert:Blobs": 35,
+   "update:Blobs": 47
+  },
+  "operations_committed": {
+   "delete:Blobs": 5,
+   "insert:Blobs": 34,
+   "update:Blobs": 46
+  },
+  "notes": [
+   "Setup phase ended with a clean JetTerm; log files of that phase are kept (circular logging off)."
+  ]
+ },
+ "expected_rows": {
+  "Blobs": 29
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "Blobs",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Name",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 200,
+     "cp": 1200,
+     "columnid": 128
+    },
+    {
+     "name": "Rev",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Data",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 256
+    },
+    {
+     "name": "Body",
+     "coltyp": 12,
+     "type": "LongText",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 1200,
+     "columnid": 257
+    },
+    {
+     "name": "Small",
+     "coltyp": 11,
+     "type": "LongBinary",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 258
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Blobs",
+     "key": "+Id",
+     "grbit": 6
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "blobs.dat",
+   "kind": "database",
+   "size": 3145728,
+   "sha256": "1c2bbef1019660576d13db8d148f369cb23375e1768853eeb0429bf687f998e2"
+  },
+  {
+   "name": "blobs.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "1813e3ca3295735502eb1652b30decb78a2551a45f1793493f6afebfb64d12be"
+  },
+  {
+   "name": "V01.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "7dc40c4559ce9f8d64df044309d5cc90b3b01243da3c162ad8397501394e7917"
+  },
+  {
+   "name": "V01.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "0a8dc14353a1b92d526e34d967437d89e9ddfc5e6f9b26d46be3dce1135c01aa"
+  },
+  {
+   "name": "V0100001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "78106ed9dc2852ad45940b259fa51cf44bbe88eddc059539ed3a233fed6d3f87"
+  },
+  {
+   "name": "V0100002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "b855a36c3efecfeeb19f24a6db2eaf8d215f5be471222ec9065267fa0decd8c8"
+  },
+  {
+   "name": "V0100003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "e2dd09db39deb537390652ca93fd62e70e37fb36ad408b3afde518fd00175f60"
+  },
+  {
+   "name": "V0100004.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "3d0f8d15b1a0389dd63d99219139f35a6743cd6949f0b907f7df6f5c681ceeec"
+  },
+  {
+   "name": "V0100005.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "526f3b4198f5613d1c517aa97a4aded1bb7c87338382a8a67c6f4154c5a0ed0a"
+  },
+  {
+   "name": "V0100006.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "4de535e2cc2e6f5f3ae8ed702cc689586ca755142143a06d56c27a5672274482"
+  },
+  {
+   "name": "V0100007.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "27bbc000da43d1b55f508f87dc37ae5a5198d808018f5db256cfb03f200704df"
+  },
+  {
+   "name": "V0100008.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "d5cfc32ad64c4b924bad5818169616623817d57a0d46b1a090b64d25ff6b55c3"
+  },
+  {
+   "name": "V0100009.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "8ca69d61b5a1a79e71e5dc2f5ad3b9350c3b5f689ece75a3855acae65bb75f7a"
+  },
+  {
+   "name": "V010000A.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "df924e6755caa827239265ea1303fbee34fa9b62363e1d9df68dbc5c5b8a454e"
+  },
+  {
+   "name": "V010000B.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "457b30698aa366a56e3f1f76c14d064bb123102acd990b8a72836871e726b0a2"
+  },
+  {
+   "name": "V010000C.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "36e549af35189a17d7fdeccb5b7d7d9b8c4d212cb8275fb39890e96cb0e69871"
+  },
+  {
+   "name": "V010000D.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "35e33f7b904f98cfe1e765960e8977252224aa725d024f8ade63a818fa41f194"
+  },
+  {
+   "name": "V010000E.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "2a3bc900e31402b55fa049162afd16e16f3be6c070e5fb2aa184212e25edebee"
+  },
+  {
+   "name": "V01res00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "V01res00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "V01tmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "recovered/blobs.dat",
+   "kind": "recovered-database",
+   "size": 2097152,
+   "sha256": "e2b4782f84fa4cd4a36b0e7ce2a033697e7d8deb8a8fa64431aaef581f9d0eb7"
+  }
+ ]
+}

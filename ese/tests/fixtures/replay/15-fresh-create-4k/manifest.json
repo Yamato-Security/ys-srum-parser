@@ -1,0 +1,354 @@
+{
+ "scenario": "15-fresh-create-4k",
+ "description": "Database created, two tables, inserts, updates and deletes with a large cache and the default checkpoint depth, then killed: the checkpoint is still in generation 1, so recovery replays everything from the database creation.",
+ "covers": [
+  "replay from database creation (checkpoint at generation 1)"
+ ],
+ "parameters": {
+  "page_size": 4096,
+  "base_name": "edb",
+  "database": "fresh.edb",
+  "log_file_size_kb": 128,
+  "cache_size_max_pages": 4096,
+  "checkpoint_depth_max_bytes": 20971520,
+  "engine_format_version_requested": null,
+  "circular_logging": false,
+  "two_phase": false,
+  "end": "kill",
+  "seed": 1515
+ },
+ "observed": {
+  "log_generations": [
+   1,
+   4
+  ],
+  "log_generation_count": 4,
+  "checkpoint": "(0x1,1,0)",
+  "checkpoint_generation": 1,
+  "log_format_versions": [
+   "8.4000.130.280"
+  ],
+  "log_generated_by_efv": [
+   9620
+  ],
+  "database_header_dirty": {
+   "state": "Dirty Shutdown",
+   "log_required": "1-4",
+   "log_committed": "0-4",
+   "log_consistent": 1,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 319
+  },
+  "database_header_recovered": {
+   "state": "Clean Shutdown",
+   "log_required": "0-0",
+   "log_committed": "0-0",
+   "log_consistent": 0,
+   "format_ulversion": "0x620,300,620",
+   "attached_by_efv": 9620,
+   "page_size": 4096,
+   "dbtime": 1118
+  },
+  "esentutl_recovery_exit_code": 0,
+  "recovered_clean": true,
+  "model_matches_recovered_rows": true,
+  "database_size_dirty": 1048576,
+  "database_size_recovered": 1048576,
+  "database_file_pages_changed_by_recovery": 21,
+  "database_data_pages_changed_by_recovery": 19,
+  "recovered_row_dump_sha256": "6e308fb54ec400495910dc9cc217a56f4f810f9c60704623086159eaf4c02042",
+  "tree_depths_recovered": [
+   {
+    "name": "Items",
+    "table": "Items",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "MSysObjects",
+    "table": "MSysObjects",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Name",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 2
+   },
+   {
+    "name": "RootObjects",
+    "table": "MSysObjects",
+    "type": "Idx",
+    "depth": 1
+   },
+   {
+    "name": "MSysObjectsShadow",
+    "table": "MSysObjectsShadow",
+    "type": "Pri",
+    "depth": 2
+   },
+   {
+    "name": "Notes",
+    "table": "Notes",
+    "type": "Pri",
+    "depth": 2
+   }
+  ],
+  "log_files": {
+   "edb.log": {
+    "generation": 4,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x4,1C,0)",
+    "integrity_check_passed": true
+   },
+   "edb00001.log": {
+    "generation": 1,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x1,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00002.log": {
+    "generation": 2,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x2,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edb00003.log": {
+    "generation": 3,
+    "format_lgversion": "8.4000.130.280",
+    "generated_by_efv": 9620,
+    "checkpoint_at_creation_generation": 1,
+    "last_lgpos": "(0x3,1F,0)",
+    "integrity_check_passed": true
+   },
+   "edbres00001.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbres00002.jrs": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   },
+   "edbtmp.log": {
+    "integrity_check_passed": false,
+    "esentutl_error": "-501 JET_errLogFileCorrupt"
+   }
+  }
+ },
+ "workload": {
+  "phases": [
+   "work: create database and tables, insert 300 Items and 30 Notes, 20 transactions with an update and a delete; then TerminateProcess (large cache, default checkpoint depth)"
+  ],
+  "transactions": {
+   "committed_level0": 50,
+   "rolled_back_level0": 0,
+   "inner_committed": 0,
+   "inner_rolled_back": 0,
+   "open_at_end": 0
+  },
+  "operations_executed": {
+   "delete:Items": 20,
+   "insert:Items": 300,
+   "insert:Notes": 30,
+   "update:Items": 20
+  },
+  "operations_committed": {
+   "delete:Items": 20,
+   "insert:Items": 300,
+   "insert:Notes": 30,
+   "update:Items": 20
+  },
+  "notes": []
+ },
+ "expected_rows": {
+  "Items": 280,
+  "Notes": 30
+ },
+ "uncommitted": [],
+ "schema": [
+  {
+   "name": "Items",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Name",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 200,
+     "cp": 1200,
+     "columnid": 128
+    },
+    {
+     "name": "Qty",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 2
+    },
+    {
+     "name": "Price",
+     "coltyp": 7,
+     "type": "IEEEDouble",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 3
+    },
+    {
+     "name": "Created",
+     "coltyp": 8,
+     "type": "DateTime",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 4
+    },
+    {
+     "name": "Flags",
+     "coltyp": 2,
+     "type": "UnsignedByte",
+     "grbit": 1,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 5
+    },
+    {
+     "name": "Comment",
+     "coltyp": 10,
+     "type": "Text",
+     "grbit": 0,
+     "cb_max": 255,
+     "cp": 1252,
+     "columnid": 129
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Items",
+     "key": "+Id",
+     "grbit": 6
+    }
+   ]
+  },
+  {
+   "name": "Notes",
+   "key_column": "Id",
+   "columns": [
+    {
+     "name": "Id",
+     "coltyp": 4,
+     "type": "Long",
+     "grbit": 5,
+     "cb_max": 0,
+     "cp": 0,
+     "columnid": 1
+    },
+    {
+     "name": "Body",
+     "coltyp": 12,
+     "type": "LongText",
+     "grbit": 2,
+     "cb_max": 0,
+     "cp": 1200,
+     "columnid": 256
+    }
+   ],
+   "indexes": [
+    {
+     "name": "PK_Notes",
+     "key": "+Id",
+     "grbit": 6
+    }
+   ]
+  }
+ ],
+ "files": [
+  {
+   "name": "edb.chk",
+   "kind": "checkpoint",
+   "size": 8192,
+   "sha256": "03cbea6e0b841e4575ffd6a7873a2b9cc1f2b03fb27cbaee9132fe795fede8ea"
+  },
+  {
+   "name": "edb.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "7cfcab9859c6a23d83f563caab914410dbddd9140c23210d5122cfc403a15d99"
+  },
+  {
+   "name": "edb00001.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "0e7d8a764deacf4107f32b5e79859af1662a0c6299e3d0cbc88d57a792611407"
+  },
+  {
+   "name": "edb00002.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "757a831b3463b2cc8e9787220df0609de2bbb8e4ea2f0a000d928673b9b194de"
+  },
+  {
+   "name": "edb00003.log",
+   "kind": "log",
+   "size": 131072,
+   "sha256": "fa727eb53ec3808c50aad12c5d80ce13d57b5951f7502f87e7cd081ce1f27ab7"
+  },
+  {
+   "name": "edbres00001.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbres00002.jrs",
+   "kind": "reserve-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "edbtmp.log",
+   "kind": "next-log",
+   "size": 131072,
+   "sha256": "fa43239bcee7b97ca62f007cc68487560a39e19f74f3dde7486db3f98df8e471"
+  },
+  {
+   "name": "fresh.edb",
+   "kind": "database",
+   "size": 1048576,
+   "sha256": "be51121729df49bb2c90bf9091dcb202be75d0a3e8cfff77cf35d479946077b9"
+  },
+  {
+   "name": "fresh.jfm",
+   "kind": "flush-map",
+   "size": 16384,
+   "sha256": "df8488754cfca67c96d43fd5c60e86133c4d1b798b51cf2f2515938f23651837"
+  },
+  {
+   "name": "recovered/fresh.edb",
+   "kind": "recovered-database",
+   "size": 1048576,
+   "sha256": "8cdb2bf245081f1f647e809d46f29cbe12637df3706c0bf85f859040f1a13743"
+  }
+ ]
+}

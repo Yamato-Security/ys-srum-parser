@@ -1,0 +1,340 @@
+// Copyright (C) 2026 Shirofune Security Co., Ltd.
+// SPDX-License-Identifier: RPL-1.5
+//
+// Unless explicitly acquired and licensed from Licensor under another license, the contents of this
+// file are subject to the Reciprocal Public License ("RPL") Version 1.5, or subsequent versions as
+// allowed by the RPL, and You may not copy or use this file in either source code or executable
+// form, except in compliance with the terms and conditions of the RPL.
+//
+// All software distributed under the RPL is provided strictly on an "AS IS" basis, WITHOUT WARRANTY
+// OF ANY KIND, EITHER EXPRESS OR IMPLIED, AND LICENSOR HEREBY DISCLAIMS ALL SUCH WARRANTIES,
+// INCLUDING WITHOUT LIMITATION, ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+// PURPOSE, QUIET ENJOYMENT, OR NON-INFRINGEMENT. See the RPL for specific language governing rights
+// and limitations under the RPL.
+
+//! Log replay against Windows' own recovery: each scenario of
+//! `tests/fixtures/replay` (generated with Windows' ESE, see its README) is a
+//! dirty database with its logs and checkpoint, and the same database after
+//! `esentutl /r` on a copy. Replaying the logs in memory must give every
+//! table the rows of the recovered database, every value and long value
+//! included, and every tree (tables, indexes, long values) its entries.
+
+use std::collections::BTreeMap;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use ese::{Database, LogSet, ReplayOutcome};
+
+fn fixtures() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/replay")
+}
+
+fn gunzip(path: &Path) -> Vec<u8> {
+    let compressed = std::fs::read(path).unwrap();
+    let mut plain = Vec::new();
+    common::gzip::Decoder::new(compressed.as_slice())
+        .read_to_end(&mut plain)
+        .unwrap();
+    plain
+}
+
+/// A file name's extension, lower-cased.
+fn extension(name: &str) -> String {
+    Path::new(name)
+        .extension()
+        .map_or_else(String::new, |extension| {
+            extension.to_string_lossy().to_ascii_lowercase()
+        })
+}
+
+/// The string value of `"key": "value"` in a manifest.
+fn manifest_field(manifest: &str, key: &str) -> Option<String> {
+    let needle = format!("\"{key}\": \"");
+    let start = manifest.find(&needle)? + needle.len();
+    let end = manifest[start..].find('"')? + start;
+    Some(manifest[start..end].to_owned())
+}
+
+/// A scenario: its database, its logs and checkpoint by name, and the
+/// database Windows recovered.
+struct Scenario {
+    name: String,
+    database: Vec<u8>,
+    logs: BTreeMap<String, Vec<u8>>,
+    recovered: Vec<u8>,
+}
+
+impl Scenario {
+    fn load(dir: &Path) -> Self {
+        let manifest = std::fs::read_to_string(dir.join("manifest.json")).unwrap();
+        let database_name = manifest_field(&manifest, "database").unwrap();
+        let base = manifest_field(&manifest, "base_name")
+            .unwrap()
+            .to_ascii_lowercase();
+        let mut logs = BTreeMap::new();
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let Some(plain) = name.strip_suffix(".gz") else {
+                continue;
+            };
+            let lower = plain.to_ascii_lowercase();
+            if lower.starts_with(&base)
+                && ["log", "chk", "jrs"].contains(&extension(plain).as_str())
+            {
+                logs.insert(plain.to_owned(), gunzip(&path));
+            }
+        }
+        Self {
+            name: dir.file_name().unwrap().to_string_lossy().into_owned(),
+            database: gunzip(&dir.join(format!("{database_name}.gz"))),
+            logs,
+            recovered: gunzip(&dir.join("recovered").join(format!("{database_name}.gz"))),
+        }
+    }
+
+    /// The logs and checkpoint, as found beside the database.
+    fn log_set(&self) -> LogSet<'_> {
+        let mut set = LogSet::new();
+        for (name, bytes) in &self.logs {
+            if extension(name) == "chk" {
+                set.set_checkpoint(name.clone(), bytes.as_slice());
+            } else if extension(name) == "log" {
+                set.add_log(name.clone(), bytes.as_slice());
+            }
+        }
+        set
+    }
+}
+
+fn scenarios() -> Vec<Scenario> {
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(fixtures())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.join("manifest.json").is_file())
+        .collect();
+    dirs.sort();
+    dirs.iter().map(|dir| Scenario::load(dir)).collect()
+}
+
+/// A row's values, each with the bytes it was read from.
+type Row = Vec<(ese::Value, Option<Vec<u8>>)>;
+
+/// Every value of every row (with the bytes each was read from, long values
+/// whole), by table.
+fn table_rows(db: &Database) -> BTreeMap<String, Vec<Row>> {
+    db.tables
+        .iter()
+        .map(|table| {
+            let rows = db
+                .rows(&table.name)
+                .unwrap()
+                .keep_raw(true)
+                .map(|row| row.values.into_iter().zip(row.raw).collect())
+                .collect();
+            (table.name.clone(), rows)
+        })
+        .collect()
+}
+
+/// Every tree's live entries: tables, long values, indexes.
+fn tree_entries(db: &Database, reference: &Database) -> BTreeMap<String, Vec<ese::TreeEntry>> {
+    let mut trees = BTreeMap::new();
+    for table in &reference.tables {
+        let mut roots = vec![(format!("{} rows", table.name), table.root_page)];
+        if let Some(root) = table.long_value_root {
+            roots.push((format!("{} long values", table.name), root));
+        }
+        for index in &table.indexes {
+            roots.push((
+                format!("{} index {}", table.name, index.name),
+                index.root_page,
+            ));
+        }
+        for (name, root) in roots {
+            trees.insert(name, db.tree_entries(root).0);
+        }
+    }
+    trees
+}
+
+#[test]
+fn replay_matches_windows_recovery_in_every_scenario() {
+    let scenarios = scenarios();
+    assert!(scenarios.len() >= 15, "{} scenarios", scenarios.len());
+    let mut summary = Vec::new();
+    for scenario in &scenarios {
+        let name = &scenario.name;
+        let logs = scenario.log_set();
+        let before: Vec<u8> = scenario.database.clone();
+        let db = Database::open_with_logs(&scenario.database, &logs).unwrap();
+        assert_eq!(scenario.database, before, "{name}: the input changed");
+        let report = db.replay.clone().unwrap();
+        let recovered = Database::open(&scenario.recovered).unwrap();
+        match &report.outcome {
+            ReplayOutcome::Applied => {}
+            ReplayOutcome::NotNeeded(_) => assert!(
+                name.contains("clean"),
+                "{name}: no replay for a dirty database: {report}"
+            ),
+            ReplayOutcome::Refused(reason) => panic!("{name}: replay refused: {reason}"),
+        }
+        let expected = table_rows(&recovered);
+        let got = table_rows(&db);
+        assert_eq!(
+            expected.keys().collect::<Vec<_>>(),
+            got.keys().collect::<Vec<_>>(),
+            "{name}: tables"
+        );
+        let mut rows = 0;
+        for (table, expected_rows) in &expected {
+            let got_rows = &got[table];
+            assert_eq!(
+                expected_rows.len(),
+                got_rows.len(),
+                "{name}: rows of {table}"
+            );
+            for (index, (a, b)) in expected_rows.iter().zip(got_rows).enumerate() {
+                assert_eq!(a, b, "{name}: {table} row {index}");
+            }
+            rows += expected_rows.len();
+        }
+        let expected_trees = tree_entries(&recovered, &recovered);
+        let got_trees = tree_entries(&db, &recovered);
+        assert_eq!(expected_trees, got_trees, "{name}: tree entries");
+        // The recovered copy written from the replay reads the same, and
+        // says it was shut down cleanly.
+        if report.applied() {
+            let copy = db.recovered_file().unwrap();
+            let reopened = Database::open(&copy).unwrap();
+            assert_eq!(reopened.header.state, ese::DatabaseState::CleanShutdown);
+            assert_eq!(table_rows(&reopened), got, "{name}: recovered copy");
+        }
+        summary.push(format!(
+            "{name}: {rows} rows in {} tables, {} trees equal; {} records, {} redone, {} rolled \
+             back",
+            expected.len(),
+            expected_trees.len(),
+            report.records,
+            report.redone,
+            report.rolled_back.len()
+        ));
+    }
+    for line in summary {
+        eprintln!("{line}");
+    }
+}
+
+#[test]
+fn without_logs_the_dirty_databases_lack_what_the_logs_hold() {
+    // The replay is not a no-op: in most scenarios the file alone reads
+    // differently from Windows' recovery.
+    let mut differing = 0;
+    for scenario in scenarios() {
+        let dirty = Database::open(&scenario.database).unwrap();
+        let recovered = Database::open(&scenario.recovered).unwrap();
+        if table_rows(&dirty) != table_rows(&recovered) {
+            differing += 1;
+        }
+    }
+    assert!(
+        differing >= 10,
+        "{differing} scenarios differ without replay"
+    );
+}
+
+#[test]
+fn missing_or_foreign_logs_are_refused_with_the_reason() {
+    let scenario = scenarios()
+        .into_iter()
+        .find(|scenario| scenario.name.starts_with("07-"))
+        .unwrap();
+    // No logs at all.
+    let db = Database::open_with_logs(&scenario.database, &LogSet::new()).unwrap();
+    let report = db.replay.unwrap();
+    assert!(
+        matches!(&report.outcome, ReplayOutcome::Refused(reason) if reason.contains("no log file")),
+        "{report}"
+    );
+    // A generation missing from the middle.
+    let mut set = LogSet::new();
+    let mut skipped = None;
+    for (name, bytes) in &scenario.logs {
+        let lower = name.to_ascii_lowercase();
+        if extension(name) == "chk" {
+            set.set_checkpoint(name.clone(), bytes.as_slice());
+        } else if extension(name) == "log" && !lower.contains("tmp") {
+            if skipped.is_none() && lower.contains("00008") {
+                skipped = Some(name.clone());
+                continue;
+            }
+            set.add_log(name.clone(), bytes.as_slice());
+        }
+    }
+    assert!(skipped.is_some());
+    let db = Database::open_with_logs(&scenario.database, &set).unwrap();
+    let report = db.replay.unwrap();
+    assert!(
+        matches!(&report.outcome, ReplayOutcome::Refused(reason) if reason.contains("missing")),
+        "{report}"
+    );
+    // The logs of another database.
+    let other = scenarios()
+        .into_iter()
+        .find(|scenario| scenario.name.starts_with("01-"))
+        .unwrap();
+    let db = Database::open_with_logs(&scenario.database, &other.log_set()).unwrap();
+    let report = db.replay.clone().unwrap();
+    assert!(
+        matches!(report.outcome, ReplayOutcome::Refused(_)),
+        "{report}"
+    );
+    // Refused, the database reads as the file is.
+    let plain = Database::open(&scenario.database).unwrap();
+    assert_eq!(table_rows(&db), table_rows(&plain));
+}
+
+#[test]
+fn damaged_logs_and_pages_never_panic() {
+    // Flip bytes anywhere in a small scenario's logs and database: the
+    // replay is refused with a reason or applied, never a panic.
+    let scenario = scenarios()
+        .into_iter()
+        .find(|scenario| scenario.name.starts_with("07-"))
+        .unwrap();
+    let names: Vec<&String> = scenario.logs.keys().collect();
+    let mut seed = 0x5eed_u64;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed
+    };
+    for _ in 0..300 {
+        let mut database = scenario.database.clone();
+        let mut logs = scenario.logs.clone();
+        for _ in 0..=(next() % 4) {
+            let pick = (next() % (names.len() as u64 + 1)) as usize;
+            let target = if pick == names.len() {
+                &mut database
+            } else {
+                logs.get_mut(names[pick]).unwrap()
+            };
+            let at = (next() % target.len() as u64) as usize;
+            target[at] ^= 1 << (next() % 8);
+        }
+        let mut set = LogSet::new();
+        for (name, bytes) in &logs {
+            if extension(name) == "chk" {
+                set.set_checkpoint(name.clone(), bytes.as_slice());
+            } else if extension(name) == "log" {
+                set.add_log(name.clone(), bytes.as_slice());
+            }
+        }
+        if let Ok(db) = Database::open_with_logs(&database, &set) {
+            for table in &db.tables {
+                let _ = db.rows(&table.name).map(Iterator::count);
+            }
+        }
+    }
+}
