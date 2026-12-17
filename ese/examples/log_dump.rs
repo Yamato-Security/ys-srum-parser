@@ -53,84 +53,90 @@ fn main() -> ExitCode {
             }
             continue;
         }
-        let log = match LogFile::parse(&bytes) {
-            Ok(log) => log,
-            Err(error) => {
-                println!("not a usable log file: {error}");
-                failed = true;
-                continue;
-            }
-        };
-        let header = &log.header;
-        println!(
-            "generation {} (0x{:x}), version {}, engine {}, {} sectors of {} ({} header), \
-             database pages {} bytes, circular logging {}",
-            header.generation,
-            header.generation,
-            header.version,
-            header.engine_format_version,
-            header.file_sectors,
-            header.sector_size,
-            header.header_sectors,
-            header.page_size,
-            header.circular_logging
-        );
-        println!(
-            "created {}, previous generation created {}",
-            header
-                .created
-                .map_or_else(|| "-".to_owned(), |time| time.to_string()),
-            header
-                .previous_created
-                .map_or_else(|| "-".to_owned(), |time| time.to_string())
-        );
-        println!("signature: {}", header.signature);
-        println!("checkpoint when created: {}", header.checkpoint);
-        for attachment in &header.attachments {
-            println!(
-                "attached: dbid {} {} dbtime {:#x} objid {} attached {} consistent {} ({})",
-                attachment.dbid,
-                attachment.path,
-                attachment.database_time,
-                attachment.last_object_id,
-                attachment.attached_at,
-                attachment.consistent_at,
-                attachment.database_signature
-            );
-        }
-        let states: Vec<String> = log
-            .segments
-            .iter()
-            .map(|state| format!("{state:?}"))
-            .collect();
-        println!(
-            "segments from sector {}: {}",
-            header.header_sectors,
-            states.join(" ")
-        );
-        println!("data ends at {}", log.end());
-        if headers_only {
-            continue;
-        }
-        for record in log.records() {
-            match record {
-                Ok((position, bytes)) => match RecordKind::decode(&bytes) {
-                    Ok(kind) => println!("{position} {kind}"),
-                    Err(error) => {
-                        println!("{position} undecodable ({} bytes): {error}", bytes.len());
-                        failed = true;
-                    }
-                },
-                Err(error) => {
-                    println!("damaged: {error}");
-                    failed = true;
-                }
-            }
-        }
+        failed |= !dump_log(&bytes, headers_only);
     }
     if failed {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Dump a log file; whether it read without damage.
+fn dump_log(bytes: &[u8], headers_only: bool) -> bool {
+    let mut ok = true;
+    let log = match LogFile::parse(bytes) {
+        Ok(log) => log,
+        Err(error) => {
+            println!("not a usable log file: {error}");
+            return false;
+        }
+    };
+    let header = &log.header;
+    println!(
+        "generation {} (0x{:x}), version {}, engine {}, {} sectors of {} ({} header), \
+         database pages {} bytes, circular logging {}",
+        header.generation,
+        header.generation,
+        header.version,
+        header.engine_format_version,
+        header.file_sectors,
+        header.sector_size,
+        header.header_sectors,
+        header.page_size,
+        header.circular_logging
+    );
+    println!(
+        "created {}, previous generation created {}",
+        header
+            .created
+            .map_or_else(|| "-".to_owned(), |time| time.to_string()),
+        header
+            .previous_created
+            .map_or_else(|| "-".to_owned(), |time| time.to_string())
+    );
+    println!("signature: {}", header.signature);
+    println!("checkpoint when created: {}", header.checkpoint);
+    for attachment in &header.attachments {
+        println!(
+            "attached: dbid {} {} dbtime {:#x} objid {} attached {} consistent {} ({})",
+            attachment.dbid,
+            attachment.path,
+            attachment.database_time,
+            attachment.last_object_id,
+            attachment.attached_at,
+            attachment.consistent_at,
+            attachment.database_signature
+        );
+    }
+    let states: Vec<String> = log
+        .segments
+        .iter()
+        .map(|state| format!("{state:?}"))
+        .collect();
+    println!(
+        "segments from sector {}: {}",
+        header.header_sectors,
+        states.join(" ")
+    );
+    println!("data ends at {}", log.end());
+    if headers_only {
+        return true;
+    }
+    for record in log.records() {
+        match record {
+            Ok((position, bytes)) => match RecordKind::decode(&bytes) {
+                Ok(kind) => println!("{position} {kind}"),
+                Err(error) => {
+                    println!("{position} undecodable ({} bytes): {error}", bytes.len());
+                    ok = false;
+                }
+            },
+            Err(error) => {
+                println!("damaged: {error}");
+                ok = false;
+            }
+        }
+    }
+    ok
 }

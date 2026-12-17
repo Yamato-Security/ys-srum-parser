@@ -46,21 +46,21 @@ struct LineInfo {
 }
 
 struct Split {
-    pgno_split: u32,
+    pgno_source: u32,
     pgno_new: u32,
     new_page: PageBuf,
     redo_new: bool,
     right: Option<(PageBuf, bool, u64)>,
-    split_type: u8,
+    kind: u8,
     oper: u8,
     iline_oper: usize,
-    iline_split: usize,
+    iline_first_moved: usize,
     clines: usize,
     new_page_flags: u32,
-    split_page_flags: u32,
+    source_flags: u32,
     unc_free_src: i16,
     unc_free_dest: i16,
-    iline_prefix_split: i32,
+    iline_prefix_source: i32,
     iline_prefix_new: i32,
     kdf_parent: Option<Kdf>,
     prefix_old: Vec<u8>,
@@ -141,6 +141,9 @@ pub(crate) fn page_image(image: &[u8], flags: u32, page_size: usize) -> Step<Vec
 }
 
 /// Replay a split macro.
+// The steps of ESE's `ErrLGRIRedoSplit` and `ErrLGIRedoSplitStructures`,
+// in their order.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn redo(
     engine: &mut Engine<'_>,
     procid: u16,
@@ -244,7 +247,7 @@ pub(crate) fn redo(
         };
         let redo_split = engine
             .need_redo(
-                split.pgno_split,
+                split.pgno_source,
                 level.page.dbtime(),
                 dbtime,
                 level.dbtime_before,
@@ -282,7 +285,7 @@ pub(crate) fn redo(
         .as_ref()
         .map_or(OPER_NONE, |split| split.oper);
     let oper_needs_redo = levels[leaf].split.as_ref().is_some_and(|split| {
-        if split.iline_oper < split.iline_split {
+        if split.iline_oper < split.iline_first_moved {
             levels[leaf].redo
         } else {
             split.redo_new
@@ -394,6 +397,7 @@ pub(crate) fn redo(
 }
 
 /// `ErrLGRIRedoSplitPath` and `ErrLGRIRedoInitializeSplit`.
+#[allow(clippy::too_many_lines)]
 fn initialize(engine: &mut Engine<'_>, record: &SplitFields<'_>, dbtime: u64) -> Step<Level> {
     let mut page = engine.existing(record.page.pgno)?;
     if record.pgno_new == 0 {
@@ -479,21 +483,21 @@ fn initialize(engine: &mut Engine<'_>, record: &SplitFields<'_>, dbtime: u64) ->
         dbtime_before: record.page.dbtime_before,
         redo: false,
         split: Some(Split {
-            pgno_split: record.page.pgno,
+            pgno_source: record.page.pgno,
             pgno_new: record.pgno_new,
             new_page,
             redo_new,
             right,
-            split_type: record.split_type,
+            kind: record.split_type,
             oper: record.split_oper,
             iline_oper,
-            iline_split,
+            iline_first_moved: iline_split,
             clines,
             new_page_flags: record.new_page_flags,
-            split_page_flags: record.split_page_flags,
+            source_flags: record.split_page_flags,
             unc_free_src: record.unc_free_src,
             unc_free_dest: record.unc_free_dest,
-            iline_prefix_split: record.iline_prefix_split,
+            iline_prefix_source: record.iline_prefix_split,
             iline_prefix_new: record.iline_prefix_new,
             kdf_parent,
             prefix_old: record.prefix_split_old.to_vec(),
@@ -512,7 +516,7 @@ fn line_info(level: &Level, redo_split: bool, kdf: &Kdf) -> Step<Vec<LineInfo>> 
         // Only the new page needs redo: it holds the appended node alone.
         if split.clines == 0
             || split.iline_oper != split.clines - 1
-            || split.iline_split != split.iline_oper
+            || split.iline_first_moved != split.iline_oper
         {
             return Err("only the new page of a split needs redo, but it is not an append".into());
         }
@@ -523,13 +527,13 @@ fn line_info(level: &Level, redo_split: bool, kdf: &Kdf) -> Step<Vec<LineInfo>> 
         return Ok(lines);
     }
     let mut from = 0usize;
-    for to in 0..split.clines {
+    for (to, line) in lines.iter_mut().enumerate() {
         if to == split.iline_oper && split.oper == OPER_INSERT {
-            lines[to].kdf = kdf.clone();
+            line.kdf = kdf.clone();
             continue;
         }
         let current = node::get(&level.page, from)?;
-        lines[to].kdf = if to == split.iline_oper && split.oper != OPER_NONE {
+        line.kdf = if to == split.iline_oper && split.oper != OPER_NONE {
             Kdf {
                 key: current.key,
                 data: kdf.data.clone(),
@@ -541,9 +545,9 @@ fn line_info(level: &Level, redo_split: bool, kdf: &Kdf) -> Step<Vec<LineInfo>> 
         };
         from += 1;
     }
-    if split.iline_prefix_split != -1 {
+    if split.iline_prefix_source != -1 {
         let prefix = &split.prefix_new;
-        for line in lines.iter_mut().take(split.iline_split) {
+        for line in lines.iter_mut().take(split.iline_first_moved) {
             let common = node::common_prefix(prefix, &line.kdf.key);
             if common > PREFIX_OVERHEAD {
                 line.prefix = common;
@@ -551,7 +555,7 @@ fn line_info(level: &Level, redo_split: bool, kdf: &Kdf) -> Step<Vec<LineInfo>> 
         }
     }
     if split.redo_new && split.iline_prefix_new != -1 {
-        let at = split.iline_split
+        let at = split.iline_first_moved
             + usize::try_from(split.iline_prefix_new).map_err(|_| "bad prefix line")?;
         let prefix = lines
             .get(at)
@@ -559,7 +563,7 @@ fn line_info(level: &Level, redo_split: bool, kdf: &Kdf) -> Step<Vec<LineInfo>> 
             .kdf
             .key
             .clone();
-        for line in lines.iter_mut().skip(split.iline_split) {
+        for line in lines.iter_mut().skip(split.iline_first_moved) {
             let common = node::common_prefix(&prefix, &line.kdf.key);
             if common > PREFIX_OVERHEAD {
                 line.prefix = common;
@@ -610,7 +614,7 @@ fn perform(levels: &mut [Level], kdf: &Kdf, bm_curr: &Bookmark, version: bool) -
                     .ok_or("no separator key from the level below")?,
             )
         };
-        if split.split_type == SPLIT_VERTICAL {
+        if split.kind == SPLIT_VERTICAL {
             move_nodes(
                 &mut level.page,
                 level.redo,
@@ -621,7 +625,7 @@ fn perform(levels: &mut [Level], kdf: &Kdf, bm_curr: &Bookmark, version: bool) -
             )?;
             if level.redo {
                 let fdp_delete = level.page.flags() & PAGE_FDP_DELETE;
-                level.page.set_flags(split.split_page_flags | fdp_delete);
+                level.page.set_flags(split.source_flags | fdp_delete);
                 let pointer = Kdf {
                     key: Vec::new(),
                     data: split.pgno_new.to_le_bytes().to_vec(),
@@ -634,8 +638,8 @@ fn perform(levels: &mut [Level], kdf: &Kdf, bm_curr: &Bookmark, version: bool) -
                 insert_pgno_new(&mut level.page, level.redo, split, child_split.pgno_new)?;
             }
         } else {
-            if split.split_type != SPLIT_RIGHT && split.split_type != SPLIT_APPEND {
-                return Err(format!("split type {}", split.split_type));
+            if split.kind != SPLIT_RIGHT && split.kind != SPLIT_APPEND {
+                return Err(format!("split type {}", split.kind));
             }
             move_nodes(
                 &mut level.page,
@@ -648,7 +652,7 @@ fn perform(levels: &mut [Level], kdf: &Kdf, bm_curr: &Bookmark, version: bool) -
             if split.new_page_flags & PAGE_LEAF != 0 {
                 // BTISplitFixSiblings
                 if split.redo_new {
-                    split.new_page.set_prev(split.pgno_split);
+                    split.new_page.set_prev(split.pgno_source);
                 }
                 if level.redo {
                     level.page.set_next(split.pgno_new);
@@ -692,9 +696,9 @@ fn insert_pgno_new(
     pgno_new_below: u32,
 ) -> Step<()> {
     let data = pgno_new_below.to_le_bytes();
-    if split.iline_oper + 1 >= split.iline_split {
+    if split.iline_oper + 1 >= split.iline_first_moved {
         if split.redo_new {
-            let iline = split.iline_oper + 1 - split.iline_split;
+            let iline = split.iline_oper + 1 - split.iline_first_moved;
             node::replace_data(&mut split.new_page, iline, &data, 0)?;
         }
     } else if redo {
@@ -704,6 +708,7 @@ fn insert_pgno_new(
 }
 
 /// `BTISplitMoveNodes`.
+#[allow(clippy::too_many_lines)]
 fn move_nodes(
     src: &mut PageBuf,
     src_redo: bool,
@@ -721,7 +726,7 @@ fn move_nodes(
     let leaf = split.new_page_flags & PAGE_LEAF != 0;
     let mut dest_iline = 0usize;
     if split.iline_prefix_new != -1 && split.redo_new {
-        let at = split.iline_split
+        let at = split.iline_first_moved
             + usize::try_from(split.iline_prefix_new).map_err(|_| "bad prefix")?;
         let prefix = split
             .lines
@@ -732,29 +737,26 @@ fn move_nodes(
             .clone();
         node::set_page_prefix(&mut split.new_page, &prefix)?;
     }
-    if split.oper != OPER_NONE && split.iline_oper >= split.iline_split {
+    if split.oper != OPER_NONE && split.iline_oper >= split.iline_first_moved {
         bulk_copy(
             split,
             &mut dest_iline,
-            split.iline_split,
-            split.iline_oper - split.iline_split,
+            split.iline_first_moved,
+            split.iline_oper - split.iline_first_moved,
         )?;
         if split.redo_new {
-            match split.oper {
-                OPER_INSERT => {
-                    let kdf = kdf.ok_or("an insert without its node")?;
-                    node::insert(&mut split.new_page, dest_iline, kdf, oper_line.prefix)?;
-                }
-                _ => {
-                    node::insert(
-                        &mut split.new_page,
-                        dest_iline,
-                        &oper_line.kdf,
-                        oper_line.prefix,
-                    )?;
-                    if split.oper != OPER_REPLACE {
-                        node::reset_flag(&mut split.new_page, dest_iline, node::DELETED)?;
-                    }
+            if split.oper == OPER_INSERT {
+                let kdf = kdf.ok_or("an insert without its node")?;
+                node::insert(&mut split.new_page, dest_iline, kdf, oper_line.prefix)?;
+            } else {
+                node::insert(
+                    &mut split.new_page,
+                    dest_iline,
+                    &oper_line.kdf,
+                    oper_line.prefix,
+                )?;
+                if split.oper != OPER_REPLACE {
+                    node::reset_flag(&mut split.new_page, dest_iline, node::DELETED)?;
                 }
             }
             if version && leaf {
@@ -765,25 +767,25 @@ fn move_nodes(
         let after = split.iline_oper + 1;
         bulk_copy(split, &mut dest_iline, after, split.clines - after)?;
         if src_redo {
-            let count = split.clines - split.iline_split - insert_count;
-            node::bulk_delete(src, split.iline_split, count)?;
+            let count = split.clines - split.iline_first_moved - insert_count;
+            node::bulk_delete(src, split.iline_first_moved, count)?;
         }
-        if split.split_type != SPLIT_APPEND {
+        if split.kind != SPLIT_APPEND {
             set_prefix_in_src(src, src_redo, split)?;
         }
     } else {
         bulk_copy(
             split,
             &mut dest_iline,
-            split.iline_split,
-            split.clines - split.iline_split,
+            split.iline_first_moved,
+            split.clines - split.iline_first_moved,
         )?;
         if src_redo {
             let from = split
-                .iline_split
+                .iline_first_moved
                 .checked_sub(insert_count)
                 .ok_or("an insert before line 0")?;
-            node::bulk_delete(src, from, split.clines - split.iline_split)?;
+            node::bulk_delete(src, from, split.clines - split.iline_first_moved)?;
         }
         set_prefix_in_src(src, src_redo, split)?;
         if src_redo {
@@ -886,11 +888,11 @@ fn set_prefix_in_src(src: &mut PageBuf, redo: bool, split: &Split) -> Step<()> {
 /// The count of key bytes node `iline` shares with the page's prefix,
 /// read without the prefix itself.
 fn node_prefix_size(page: &PageBuf, iline: usize) -> Step<usize> {
-    let (line, flags) = page.line(iline)?;
+    let (stored, flags) = page.line(iline)?;
     if flags & node::COMPRESSED == 0 {
         return Ok(0);
     }
-    let count = crate::bytes::u16_at(line, 0).ok_or("node cut short")? & 0x1fff;
+    let count = crate::bytes::u16_at(stored, 0).ok_or("node cut short")? & 0x1fff;
     Ok(usize::from(count))
 }
 

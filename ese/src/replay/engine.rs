@@ -188,11 +188,6 @@ impl<'f> Engine<'f> {
         })
     }
 
-    /// The page's database time, zero when never initialised.
-    pub(crate) fn dbtime_of(&self, pgno: u32) -> Step<u64> {
-        Ok(self.read(pgno)?.map_or(0, |page| page.dbtime()))
-    }
-
     /// Keep a changed page.
     pub(crate) fn store(&mut self, mut page: PageBuf) -> Step<()> {
         if !self.overlay.contains_key(&page.number)
@@ -304,14 +299,18 @@ impl<'f> Engine<'f> {
 
     // ---- the replay ---------------------------------------------------
 
+    // One arm per record type, as ESE's `ErrLGRIRedoOperations` and
+    // `ErrLGRIRedoOperation`.
+    #[allow(clippy::too_many_lines)]
     fn record(&mut self, position: LogPosition, bytes: &[u8]) -> Step<()> {
+        use RecordKind as K;
         self.position = position;
         let kind = RecordKind::decode(bytes).map_err(|problem| format!("{position}: {problem}"))?;
-        use RecordKind as K;
         match kind {
-            K::Nop | K::RecoveryUndo { .. } => {}
-            K::Init { .. } => self.end_all_sessions(false)?,
-            K::Term { .. } => self.end_all_sessions(false)?,
+            K::Nop | K::RecoveryUndo { .. } | K::CreateDbFinish { .. } | K::SetDbVersion { .. } => {
+            }
+            // The engine started again, or stopped: every session ends.
+            K::Init { .. } | K::Term { .. } => self.end_all_sessions()?,
             K::Begin {
                 procid,
                 level_from,
@@ -437,7 +436,6 @@ impl<'f> Engine<'f> {
                     self.dbid = None;
                 }
             }
-            K::CreateDbFinish { .. } | K::SetDbVersion { .. } => {}
             K::ExtendDb { dbid, pgno_last } => {
                 if self.dbid == Some(dbid) && pgno_last > self.pages_extent {
                     self.pages_extent = pgno_last;
@@ -455,15 +453,15 @@ impl<'f> Engine<'f> {
             | K::SetExternalHeader { node, .. }
             | K::EmptyTree { node, .. } => {
                 let undo_info = matches!(kind, K::UndoInfo { .. });
-                match self.check_in_trx(
+                if self.check_in_trx(
                     node.page.procid,
                     node.page.dbid,
                     node.page.dbtime,
                     bytes,
                     undo_info,
-                ) {
-                    Some(true) => self.node_operation(&node, &kind)?,
-                    Some(false) | None => {}
+                ) == Some(true)
+                {
+                    self.node_operation(&node, &kind)?;
                 }
             }
             K::Split(ref split) => {
@@ -594,6 +592,8 @@ impl<'f> Engine<'f> {
 
     // ---- node operations (ErrLGRIRedoNodeOperation) -------------------
 
+    // One arm per node operation, as ESE's `ErrLGRIRedoNodeOperation`.
+    #[allow(clippy::too_many_lines)]
     fn node_operation(&mut self, node: &NodeFields, kind: &RecordKind<'_>) -> Step<()> {
         let p = &node.page;
         let position = self.position;
@@ -730,11 +730,7 @@ impl<'f> Engine<'f> {
                 data,
                 ..
             } => {
-                if !redo {
-                    if versioned(p) {
-                        self.session(p.procid).deferred.insert(node.rceid);
-                    }
-                } else {
+                if redo {
                     let current = node::get(&page, iline).map_err(fail)?;
                     let after = if *diff {
                         apply_diff(data, &current.data, *diff2).map_err(fail)?
@@ -759,14 +755,12 @@ impl<'f> Engine<'f> {
                         )?;
                     }
                     node::replace_data(&mut page, iline, &after, version_flag).map_err(fail)?;
+                } else if versioned(p) {
+                    self.session(p.procid).deferred.insert(node.rceid);
                 }
             }
             RecordKind::FlagDelete { .. } => {
-                if !redo {
-                    if versioned(p) {
-                        self.session(p.procid).deferred.insert(node.rceid);
-                    }
-                } else {
+                if redo {
                     let current = node::get(&page, iline).map_err(fail)?;
                     if versioned(p) {
                         self.add_rce(
@@ -780,6 +774,8 @@ impl<'f> Engine<'f> {
                         )?;
                     }
                     node::set_flag(&mut page, iline, node::DELETED | version_flag).map_err(fail)?;
+                } else if versioned(p) {
+                    self.session(p.procid).deferred.insert(node.rceid);
                 }
             }
             RecordKind::Delete { .. } => {
@@ -830,9 +826,8 @@ impl<'f> Engine<'f> {
                 if session.rces.iter().any(|rce| rce.rceid == node.rceid) {
                     return Ok(());
                 }
-                let oper = match Oper::from_raw(*oper) {
-                    Some(oper @ (Oper::Replace | Oper::FlagDelete)) => oper,
-                    _ => return Err(fail(format!("undo information for operation {oper}"))),
+                let Some(oper @ (Oper::Replace | Oper::FlagDelete)) = Oper::from_raw(*oper) else {
+                    return Err(fail(format!("undo information for operation {oper}")));
                 };
                 let level = p.level.min(session.level);
                 session.rces.push(Rce {
@@ -1020,7 +1015,8 @@ impl<'f> Engine<'f> {
                 cpg_primary,
                 page_flags,
             } => {
-                if self.need_new_page(page.pgno, page.dbtime)? {
+                let needed = self.need_new_page(page.pgno, page.dbtime)?;
+                if needed {
                     let mut root = self.new_page(
                         page.pgno,
                         objid_fdp,
@@ -1071,14 +1067,14 @@ impl<'f> Engine<'f> {
         let mut root = self.existing(page.pgno)?;
         let redo_root =
             self.need_redo(page.pgno, root.dbtime(), page.dbtime, page.dbtime_before)?;
-        let redo_oe = self.need_new_page(pgno_oe, page.dbtime)?;
-        let redo_ae = self.need_new_page(pgno_ae, page.dbtime)?;
-        if !(redo_root || redo_oe || redo_ae) {
+        let redo_owned = self.need_new_page(pgno_oe, page.dbtime)?;
+        let redo_avail = self.need_new_page(pgno_ae, page.dbtime)?;
+        if !(redo_root || redo_owned || redo_avail) {
             self.report.already_applied += 1;
             return Ok(());
         }
         let extents = convert_extents(cpg_primary, page.pgno, avail_bitmap);
-        if redo_oe {
+        if redo_owned {
             let mut oe = self.new_page(
                 pgno_oe,
                 objid_fdp,
@@ -1093,7 +1089,7 @@ impl<'f> Engine<'f> {
             node::insert(&mut oe, at.unwrap_or(1), &primary, 0).map_err(fail)?;
             self.store(oe)?;
         }
-        if redo_ae {
+        if redo_avail {
             let mut ae = self.new_page(
                 pgno_ae,
                 objid_fdp,
@@ -1168,7 +1164,7 @@ impl<'f> Engine<'f> {
 
     /// `ErrLGRIEndAllSessions`: roll back every open transaction, then
     /// forget the sessions.
-    fn end_all_sessions(&mut self, end_of_log: bool) -> Step<()> {
+    fn end_all_sessions(&mut self) -> Step<()> {
         let sessions = std::mem::take(&mut self.sessions);
         for (procid, session) in sessions {
             if session.level == 0 && session.rces.is_empty() {
@@ -1201,14 +1197,7 @@ impl<'f> Engine<'f> {
                 operations,
             });
         }
-        if end_of_log {
-            self.report.notes.extend(self.open_macros_note());
-        }
         Ok(())
-    }
-
-    fn open_macros_note(&self) -> Option<String> {
-        None
     }
 
     /// Undo change `rce`, finding its node by bookmark (`ErrVERITryUndoLoggedOper`).
@@ -1526,17 +1515,15 @@ fn plan<'s>(header: &Header, logs: &'s LogSet<'_>) -> Result<Plan<'s>, String> {
         sector: 0,
         offset: 0,
     };
-    let mut start = match &checkpoint {
-        Some(checkpoint) => checkpoint.checkpoint,
-        None => {
-            notes
-                .push("no usable checkpoint file: replay starts at the oldest log required".into());
-            first_data(if min_required > 0 {
-                min_required
-            } else {
-                lowest
-            })
-        }
+    let mut start = if let Some(checkpoint) = &checkpoint {
+        checkpoint.checkpoint
+    } else {
+        notes.push("no usable checkpoint file: replay starts at the oldest log required".into());
+        first_data(if min_required > 0 {
+            min_required
+        } else {
+            lowest
+        })
     };
     if min_required > 0 && min_required < start.generation {
         notes.push(format!(
@@ -1689,7 +1676,7 @@ fn run(
         }
     }
     engine.position = end;
-    engine.end_all_sessions(true)?;
+    engine.end_all_sessions()?;
     engine.report.end = Some(end);
     engine.report.generations = Some((
         files.first().map_or(0, LogFile::generation),
@@ -1725,7 +1712,7 @@ mod tests {
     fn single_extent_space_converts_to_extents() {
         // Pages 2..=4 free of a 5-page tree at page 1 (bits for pages FDP+1..).
         let extents = convert_extents(5, 1, 0b1110 << 28);
-        assert!(!extents.is_empty());
+        assert_eq!(extents.len(), 1);
         let total: u32 = extents.iter().map(|(_, count)| count).sum();
         assert_eq!(total, 3);
     }

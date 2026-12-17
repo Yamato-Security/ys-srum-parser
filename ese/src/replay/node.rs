@@ -114,26 +114,26 @@ pub(crate) fn page_prefix(page: &PageBuf) -> PageResult<Vec<u8>> {
 
 /// Node `iline` of `page` (`NDIGetKeydataflags`).
 pub(crate) fn get(page: &PageBuf, iline: usize) -> PageResult<Kdf> {
-    let (line, flags) = page.line(iline)?;
-    decode(page, line, flags, iline)
+    let (stored, flags) = page.line(iline)?;
+    decode(page, stored, flags, iline)
 }
 
-fn decode(page: &PageBuf, line: &[u8], flags: u8, iline: usize) -> PageResult<Kdf> {
+fn decode(page: &PageBuf, stored: &[u8], flags: u8, iline: usize) -> PageResult<Kdf> {
     let bad = || format!("page {}: node {iline} cut short", page.number);
     let (prefix_size, at) = if flags & COMPRESSED != 0 {
         (
-            usize::from(u16_at(line, 0).ok_or_else(bad)? & KEY_COUNT_MASK),
+            usize::from(u16_at(stored, 0).ok_or_else(bad)? & KEY_COUNT_MASK),
             PREFIX_OVERHEAD,
         )
     } else {
         (0, 0)
     };
-    let suffix_size = usize::from(u16_at(line, at).ok_or_else(bad)? & KEY_COUNT_MASK);
+    let suffix_size = usize::from(u16_at(stored, at).ok_or_else(bad)? & KEY_COUNT_MASK);
     let suffix_start = at + KEY_COUNT;
-    let suffix = line
+    let suffix = stored
         .get(suffix_start..suffix_start + suffix_size)
         .ok_or_else(bad)?;
-    let data = &line[suffix_start + suffix_size..];
+    let data = &stored[suffix_start + suffix_size..];
     let mut key = Vec::with_capacity(prefix_size + suffix_size);
     if prefix_size > 0 {
         let prefix = page_prefix(page)?;
@@ -187,8 +187,8 @@ pub(crate) fn insert(
     kdf: &Kdf,
     prefix_size: usize,
 ) -> PageResult<()> {
-    let (line, flags) = encode(kdf, prefix_size)?;
-    page.insert(iline, &[&line], flags)
+    let (stored, flags) = encode(kdf, prefix_size)?;
+    page.insert(iline, &[&stored], flags)
 }
 
 /// Replace node `iline`'s data, keeping its key, its prefix count and
@@ -203,16 +203,16 @@ pub(crate) fn replace_data(
     kdf.data = data.to_vec();
     kdf.flags |= extra_flags;
     let prefix = kdf.prefix_size;
-    let (line, flags) = encode(&kdf, prefix)?;
-    page.replace(iline, &[&line], flags)
+    let (stored, flags) = encode(&kdf, prefix)?;
+    page.replace(iline, &[&stored], flags)
 }
 
 /// Replace node `iline` with `kdf` keeping its prefix count
 /// (`ErrNDFlagInsertAndReplaceData`).
 pub(crate) fn replace_node(page: &mut PageBuf, iline: usize, kdf: &Kdf) -> PageResult<()> {
     let current = get(page, iline)?;
-    let (line, flags) = encode(kdf, current.prefix_size)?;
-    page.replace(iline, &[&line], flags)
+    let (stored, flags) = encode(kdf, current.prefix_size)?;
+    page.replace(iline, &[&stored], flags)
 }
 
 /// Re-store node `iline` sharing `prefix_size` bytes of its key with the
@@ -225,29 +225,29 @@ pub(crate) fn set_prefix_size(
     prefix_size: usize,
     old_prefix: Option<&[u8]>,
 ) -> PageResult<()> {
-    let (line, flags) = page.line(iline)?;
-    let (line, flags) = (line.to_vec(), flags);
+    let (stored, flags) = page.line(iline)?;
+    let stored = stored.to_vec();
     let mut kdf = match old_prefix {
-        None => decode(page, &line, flags, iline)?,
+        None => decode(page, &stored, flags, iline)?,
         Some(old) => {
             // Decode against the old prefix, which the page no longer has.
             let bad = || format!("page {}: node {iline} cut short", page.number);
             let (shared, at) = if flags & COMPRESSED != 0 {
                 (
-                    usize::from(u16_at(&line, 0).ok_or_else(bad)? & KEY_COUNT_MASK),
+                    usize::from(u16_at(&stored, 0).ok_or_else(bad)? & KEY_COUNT_MASK),
                     PREFIX_OVERHEAD,
                 )
             } else {
                 (0, 0)
             };
-            let suffix_size = usize::from(u16_at(&line, at).ok_or_else(bad)? & KEY_COUNT_MASK);
+            let suffix_size = usize::from(u16_at(&stored, at).ok_or_else(bad)? & KEY_COUNT_MASK);
             let start = at + KEY_COUNT;
-            let suffix = line.get(start..start + suffix_size).ok_or_else(bad)?;
+            let suffix = stored.get(start..start + suffix_size).ok_or_else(bad)?;
             let mut key = old.get(..shared).ok_or_else(bad)?.to_vec();
             key.extend_from_slice(suffix);
             Kdf {
                 key,
-                data: line[start + suffix_size..].to_vec(),
+                data: stored[start + suffix_size..].to_vec(),
                 flags,
                 prefix_size: shared,
             }
@@ -310,7 +310,7 @@ pub(crate) fn seek_geq(
     let mut compare = Ordering::Equal;
     let mut node_key = Vec::new();
     while first as isize <= last {
-        let mid = (first + last as usize) / 2;
+        let mid = usize::midpoint(first, last as usize);
         let kdf = get(page, mid)?;
         let data: &[u8] = if unique { &[] } else { &kdf.data };
         compare = compare_key_data(&kdf.key, data, &bm.key, &bm.data);
@@ -350,7 +350,7 @@ pub(crate) fn seek_internal(page: &PageBuf, bm: &Bookmark) -> PageResult<(usize,
     let mut mid = 0usize;
     let mut compare = Ordering::Equal;
     while first <= last {
-        mid = (first + last) / 2;
+        mid = usize::midpoint(first, last);
         let kdf = get(page, mid)?;
         compare = compare_key_with_key_data(&kdf.key, &bm.key, &bm.data);
         match compare {

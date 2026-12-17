@@ -55,8 +55,12 @@ impl LogName {
         if rest == ".chk" {
             return Some(Self::Checkpoint);
         }
+        let extension = std::path::Path::new(rest)
+            .extension()
+            .and_then(std::ffi::OsStr::to_str)
+            .unwrap_or_default();
         if rest == "tmp.log"
-            || (rest.starts_with("res") && (rest.ends_with(".jrs") || rest.ends_with(".log")))
+            || (rest.starts_with("res") && (extension == "jrs" || extension == "log"))
         {
             return Some(Self::Spare);
         }
@@ -191,10 +195,9 @@ impl<'a> LogSet<'a> {
         Ok(set)
     }
 
-    /// The checkpoint, parsed, if one was given.
-    ///
-    /// # Errors
-    /// When it can't be parsed.
+    /// The checkpoint, parsed, if one was given: an error when it can't be
+    /// parsed.
+    #[must_use]
     pub fn checkpoint(&self) -> Option<Result<Checkpoint, LogError>> {
         self.checkpoint
             .as_ref()

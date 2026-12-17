@@ -203,6 +203,7 @@ fn u16_field(bytes: &[u8], at: usize) -> usize {
 /// can't be known: a type ESE doesn't define or no longer writes, or a
 /// fixed part cut short.
 pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
+    use RecordType as T;
     let raw = *bytes.first().ok_or("an empty record")?;
     let kind = RecordType::from_raw(raw).ok_or_else(|| format!("unknown record type {raw}"))?;
     let fixed = kind.fixed_size();
@@ -216,10 +217,9 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
         ));
     }
     let f = |at| u16_field(bytes, at);
-    use RecordType as T;
     let variable = match kind {
-        T::FullBackup | T::IncBackup | T::ExtRestore | T::ExtRestore2 => f(1),
-        T::Backup => f(3),
+        T::FullBackup | T::IncBackup | T::ExtRestore | T::ExtRestore2 | T::Fragment => f(1),
+        T::Backup | T::Trace | T::ForceLogRollover => f(3),
         T::Backup2 => f(33),
         T::CreateDb => {
             let version_info = u8_at(bytes, 42).unwrap_or_default() & 0x04 != 0;
@@ -241,13 +241,12 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
                 + u32_at(bytes, LRPAGE + 60).unwrap_or_default() as usize
         }
         T::EmptyTree | T::SetExternalHeader => f(LRNODE),
-        T::Delta | T::Delta64 => f(LRNODE) + f(LRNODE + 2),
+        T::Delta | T::Delta64 | T::FlagInsert | T::FlagInsertAndReplaceData | T::Undo => {
+            f(LRNODE) + f(LRNODE + 2)
+        }
         T::Insert => f(LRNODE) + f(LRNODE + 2) + f(LRNODE + 4),
-        T::FlagInsert | T::FlagInsertAndReplaceData => f(LRNODE) + f(LRNODE + 2),
         T::Replace | T::ReplaceD => f(LRNODE) & 0x7fff,
         T::UndoInfo => f(LRNODE) + f(LRNODE + 2) + f(LRNODE + 10),
-        T::Undo => f(LRNODE) + f(LRNODE + 2),
-        T::Trace | T::ForceLogRollover => f(3),
         T::Scrub => f(LRNODE + 8),
         T::PrepCommit => u32_at(bytes, 3).unwrap_or_default() as usize,
         T::MacroInfo
@@ -270,7 +269,6 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
         | T::Ignored18
         | T::Ignored19 => u32_at(bytes, 1).unwrap_or_default() as usize,
         T::FragmentBegin => f(5),
-        T::Fragment => f(1),
         _ => 0,
     };
     fixed
@@ -707,6 +705,7 @@ impl<'b> RecordKind<'b> {
     /// When the record type is unknown or its parts don't fit its bytes.
     #[allow(clippy::too_many_lines)]
     pub fn decode(bytes: &'b [u8]) -> Result<Self, String> {
+        use RecordType as T;
         let expected = size(bytes)?;
         if expected != bytes.len() {
             return Err(format!(
@@ -720,7 +719,6 @@ impl<'b> RecordKind<'b> {
             bytes,
             at: kind.fixed_size(),
         };
-        use RecordType as T;
         Ok(match kind {
             T::Nop => Self::Nop,
             T::Init => Self::Init { time: None },
@@ -1030,6 +1028,7 @@ impl Record<'_> {
 }
 
 impl std::fmt::Display for RecordKind<'_> {
+    #[allow(clippy::too_many_lines)]
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let node = |f: &mut std::fmt::Formatter<'_>, name: &str, n: &NodeFields| {
             let p = &n.page;

@@ -58,7 +58,6 @@ pub(crate) const PAGE_EMPTY: u32 = 0x0008;
 pub(crate) const PAGE_SPACE_TREE: u32 = 0x0020;
 pub(crate) const PAGE_NEW_RECORD_FORMAT: u32 = 0x0800;
 pub(crate) const PAGE_NEW_CHECKSUM_FORMAT: u32 = 0x2000;
-pub(crate) const PAGE_SCRUBBED: u32 = 0x4000;
 pub(crate) const PAGE_PRE_INIT: u32 = 0x20000;
 
 /// A page that doesn't hold together, or an operation it can't take.
@@ -164,14 +163,8 @@ impl PageBuf {
     pub(crate) fn set_dbtime(&mut self, dbtime: u64) {
         self.set_u64(DBTIME, dbtime);
     }
-    pub(crate) fn prev(&self) -> u32 {
-        u32_at(&self.bytes, PGNO_PREV).unwrap_or_default()
-    }
     pub(crate) fn set_prev(&mut self, pgno: u32) {
         self.set_u32(PGNO_PREV, pgno);
-    }
-    pub(crate) fn next(&self) -> u32 {
-        u32_at(&self.bytes, PGNO_NEXT).unwrap_or_default()
     }
     pub(crate) fn set_next(&mut self, pgno: u32) {
         self.set_u32(PGNO_NEXT, pgno);
@@ -193,9 +186,6 @@ impl PageBuf {
     }
     pub(crate) fn cb_free(&self) -> usize {
         usize::from(self.u16(CB_FREE))
-    }
-    pub(crate) fn cb_uncommitted_free(&self) -> usize {
-        usize::from(self.u16(CB_UNCOMMITTED_FREE))
     }
     pub(crate) fn set_cb_uncommitted_free(&mut self, cb: usize) {
         self.set_u16(CB_UNCOMMITTED_FREE, cb as u16);

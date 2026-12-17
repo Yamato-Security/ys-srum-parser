@@ -404,6 +404,9 @@ fn segment_position(segment: &[u8]) -> LogPosition {
     LogPosition::at(segment, SEGMENT_POSITION).unwrap_or_default()
 }
 
+/// A record read from a log file, with its position, or why it can't be.
+pub type RecordItem<'a> = Result<(LogPosition, Cow<'a, [u8]>), LogError>;
+
 /// The records of a log file: each with its position (that of its first
 /// byte, or of its first fragment) and its bytes. Ends at the first damaged
 /// record, with the error.
@@ -447,7 +450,9 @@ impl<'a> Segments<'_, 'a> {
         }
     }
 
-    fn next_record(&mut self) -> Option<Result<(LogPosition, Cow<'a, [u8]>), LogError>> {
+    // One loop over the segment bytes, as ESE's `ErrLGIGetRecordAtPbNext`.
+    #[allow(clippy::too_many_lines)]
+    fn next_record(&mut self) -> Option<RecordItem<'a>> {
         // A record being assembled from fragments: its position, its total
         // size and the bytes so far.
         let mut fragment: Option<(LogPosition, usize, Vec<u8>)> = None;
@@ -595,7 +600,7 @@ impl<'a> Segments<'_, 'a> {
 }
 
 impl<'a> Iterator for Segments<'_, 'a> {
-    type Item = Result<(LogPosition, Cow<'a, [u8]>), LogError>;
+    type Item = RecordItem<'a>;
 
     fn next(&mut self) -> Option<Self::Item> {
         self.next_record()

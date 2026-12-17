@@ -38,7 +38,7 @@ pub(crate) mod record;
 pub(crate) mod set;
 
 pub use checkpoint::Checkpoint;
-pub use file::{LogFile, LogFileHeader, SegmentState, Segments};
+pub use file::{LogFile, LogFileHeader, RecordItem, SegmentState, Segments};
 pub use record::{Record, RecordKind, RecordType};
 pub use set::{LogName, LogSet};
 

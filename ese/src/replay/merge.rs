@@ -37,6 +37,8 @@ const FLAG_KEY_CHANGE: u8 = 0x01;
 const FLAG_DELETE_NODE: u8 = 0x02;
 const FLAG_EMPTY_PAGE: u8 = 0x04;
 
+// The flags of a merge record, as ESE's `MERGEPATH` keeps them.
+#[allow(clippy::struct_excessive_bools)]
 struct Level {
     page: PageBuf,
     dbtime_before: u64,
@@ -54,11 +56,11 @@ struct Sibling {
 }
 
 struct Merge {
-    merge_type: u8,
+    kind: u8,
     left: Option<Sibling>,
     right: Option<Sibling>,
     key_parent_sep: Vec<u8>,
-    iline_merge: usize,
+    iline: usize,
     unc_free_dest: u16,
     /// The leaf page's lines, with the prefix each shares on the
     /// destination page; empty when the leaf needs no redo.
@@ -70,6 +72,9 @@ fn right_merge(merge_type: u8) -> bool {
 }
 
 /// Replay a merge macro.
+// The steps of ESE's `ErrLGRIRedoMerge` and `ErrLGRIRedoInitializeMerge`,
+// in their order.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn redo(
     engine: &mut Engine<'_>,
     _procid: u16,
@@ -187,11 +192,11 @@ pub(crate) fn redo(
         }
     }
     let mut merge = Merge {
-        merge_type,
+        kind: merge_type,
         left,
         right,
         key_parent_sep: record.key_parent_sep.to_vec(),
-        iline_merge: usize::from(record.iline_merge),
+        iline: usize::from(record.iline_merge),
         unc_free_dest: record.unc_free_dest,
         lines: Vec::new(),
     };
@@ -287,11 +292,11 @@ fn perform(levels: &mut [Level], merge: &mut Merge) -> Step<()> {
     let leaf = levels.len() - 1;
     for (index, level) in levels.iter_mut().enumerate() {
         if index == leaf {
-            if merge.merge_type != MERGE_EMPTY_PAGE {
+            if merge.kind != MERGE_EMPTY_PAGE {
                 move_nodes(merge)?;
             }
             delete_flag_deleted(level, merge)?;
-            if !matches!(merge.merge_type, MERGE_PARTIAL_RIGHT | MERGE_PARTIAL_LEFT) {
+            if !matches!(merge.kind, MERGE_PARTIAL_RIGHT | MERGE_PARTIAL_LEFT) {
                 // BTIMergeFixSiblings
                 let left_pgno = merge.left.as_ref().map_or(0, |left| left.page.number);
                 let right_pgno = merge.right.as_ref().map_or(0, |right| right.page.number);
@@ -308,7 +313,7 @@ fn perform(levels: &mut [Level], merge: &mut Merge) -> Step<()> {
             }
         } else if !level.redo {
             // Nothing on this page.
-        } else if merge.merge_type == MERGE_FULL_LEFT && level.delete_node && level.key_change {
+        } else if merge.kind == MERGE_FULL_LEFT && level.delete_node && level.key_change {
             let left_pgno = merge.left.as_ref().map_or(0, |left| left.page.number);
             node::replace_data(&mut level.page, level.iline, &left_pgno.to_le_bytes(), 0)?;
             let previous = level.iline.checked_sub(1).ok_or("no page pointer before")?;
@@ -321,7 +326,7 @@ fn perform(levels: &mut [Level], merge: &mut Merge) -> Step<()> {
                 change_key(&mut level.page, previous, &[])?;
             }
         } else if level.key_change {
-            let iline = if merge.merge_type == MERGE_PARTIAL_LEFT {
+            let iline = if merge.kind == MERGE_PARTIAL_LEFT {
                 level.iline.checked_sub(1).ok_or("no page pointer before")?
             } else {
                 level.iline
@@ -363,12 +368,12 @@ fn change_key(page: &mut PageBuf, iline: usize, key: &[u8]) -> Step<()> {
 
 /// `BTIMergeMoveNodes`: the live lines move to the destination sibling.
 fn move_nodes(merge: &mut Merge) -> Step<()> {
-    let right = right_merge(merge.merge_type);
+    let right = right_merge(merge.kind);
     let lines = &merge.lines;
     let (dest, start, end) = if right {
-        (merge.right.as_mut(), merge.iline_merge, lines.len())
+        (merge.right.as_mut(), merge.iline, lines.len())
     } else {
-        (merge.left.as_mut(), 0, merge.iline_merge + 1)
+        (merge.left.as_mut(), 0, merge.iline + 1)
     };
     let Some(dest) = dest else {
         return Err("a merge into a sibling that is not logged".into());
@@ -401,9 +406,9 @@ fn delete_flag_deleted(level: &mut Level, merge: &Merge) -> Step<()> {
         return Ok(());
     }
     for iline in (0..level.page.clines()?).rev() {
-        let remove = match merge.merge_type {
-            MERGE_PARTIAL_RIGHT => iline >= merge.iline_merge,
-            MERGE_PARTIAL_LEFT => iline <= merge.iline_merge,
+        let remove = match merge.kind {
+            MERGE_PARTIAL_RIGHT => iline >= merge.iline,
+            MERGE_PARTIAL_LEFT => iline <= merge.iline,
             _ => false,
         };
         if remove {
