@@ -466,3 +466,31 @@ fn only_matching_log_bodies_are_required_to_be_intact() {
     scenario.logs.get_mut("edb.log").unwrap().truncate(4096);
     assert_refused(&scenario, "edb.log");
 }
+
+#[test]
+fn matching_logs_take_priority_over_an_orphan_checkpoint() {
+    let scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    let db = Database::open(&scenario.database).unwrap();
+    let dir = std::env::temp_dir().join(format!(
+        "ese-log-discovery-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("AAA.chk"), &scenario.logs["edb.chk"]).unwrap();
+    for (name, bytes) in &scenario.logs {
+        std::fs::write(dir.join(name), bytes).unwrap();
+    }
+    let logs = LogSet::for_database(&dir, &db.header).unwrap().unwrap();
+    std::fs::remove_dir_all(dir).unwrap();
+    assert_eq!(logs.checkpoint_name(), Some("edb.chk"));
+    let replayed = Database::open_with_logs(&scenario.database, &logs).unwrap();
+    assert!(!replayed.dirty());
+    assert_eq!(
+        table_rows(&replayed),
+        table_rows(&Database::open(&scenario.recovered).unwrap())
+    );
+}

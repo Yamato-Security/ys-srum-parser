@@ -23,9 +23,11 @@
 //! checksums of its predecessor's segments.
 
 use std::borrow::Cow;
+use std::fs::{DirEntry, File};
+use std::io::{self, Read};
 use std::path::Path;
 
-use super::{Checkpoint, LogError, LogFile, Signature};
+use super::{Checkpoint, HEADER_SIZE, LogError, LogFile, LogFileHeader, Signature};
 
 /// What a file beside a database is, for a log stream of base name `base`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,6 +119,23 @@ pub struct LogSet<'a> {
 /// The most bytes of log files [`LogSet::from_directory`] reads: 4 GiB.
 pub const MAX_LOG_BYTES: u64 = 4 << 30;
 
+/// A checkpoint only uses the primary header and its shadow.
+const CHECKPOINT_BYTES: u64 = (2 * HEADER_SIZE) as u64;
+
+fn directory_entries(directory: &Path) -> io::Result<Vec<DirEntry>> {
+    let mut entries = std::fs::read_dir(directory)?.collect::<io::Result<Vec<_>>>()?;
+    entries.sort_by_key(DirEntry::file_name);
+    Ok(entries)
+}
+
+fn read_prefix(entry: &DirEntry, limit: u64) -> io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    File::open(entry.path())?
+        .take(limit)
+        .read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 impl<'a> LogSet<'a> {
     /// An empty set.
     #[must_use]
@@ -169,37 +188,45 @@ impl<'a> LogSet<'a> {
     pub fn from_directory(directory: &Path, base: &str) -> std::io::Result<LogSet<'static>> {
         let mut set = LogSet::new();
         let mut total = 0u64;
-        let mut entries: Vec<_> = std::fs::read_dir(directory)?
-            .filter_map(Result::ok)
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-            .collect();
-        entries.sort_by_key(std::fs::DirEntry::file_name);
-        for entry in entries {
+        for entry in directory_entries(directory)? {
             let name = entry.file_name().to_string_lossy().into_owned();
-            match LogName::classify(&name, base) {
-                Some(LogName::Current | LogName::Generation(_)) => {
-                    total = total.saturating_add(entry.metadata()?.len());
-                    if total > MAX_LOG_BYTES {
-                        return Err(std::io::Error::other(format!(
-                            "the log files of {base} add up to more than {MAX_LOG_BYTES} bytes"
-                        )));
-                    }
-                    set.add_log(name, std::fs::read(entry.path())?);
-                }
-                Some(LogName::Checkpoint) => {
-                    set.set_checkpoint(name, std::fs::read(entry.path())?);
-                }
-                Some(LogName::Spare) | None => {}
+            let Some(kind) = LogName::classify(&name, base) else {
+                continue;
+            };
+            if kind == LogName::Spare || !entry.file_type()?.is_file() {
+                continue;
             }
+            if kind == LogName::Checkpoint {
+                set.set_checkpoint(name, read_prefix(&entry, CHECKPOINT_BYTES)?);
+                continue;
+            }
+
+            let file = File::open(entry.path())?;
+            let size = file.metadata()?.len();
+            total = total.saturating_add(size);
+            if total > MAX_LOG_BYTES {
+                return Err(io::Error::other(format!(
+                    "the log files of {base} add up to more than {MAX_LOG_BYTES} bytes"
+                )));
+            }
+            // Limit the read on the same handle, even if the file grows.
+            let mut bytes = Vec::new();
+            file.take(size).read_to_end(&mut bytes)?;
+            if bytes.len() as u64 != size {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    format!("{name} was truncated during reading"),
+                ));
+            }
+            set.add_log(name, bytes);
         }
         Ok(set)
     }
 
     /// The log stream of the database whose header is `header`, among the
     /// files of `directory`: of the base names with log or checkpoint files
-    /// there (`SRU`, `MSS`, `V01`, `edb`, ...), the first whose checkpoint or
-    /// one of whose logs carries the database's log signature. `None` when
-    /// no base name does.
+    /// there (`SRU`, `MSS`, `V01`, `edb`, ...), prefer a matching log header
+    /// to a matching checkpoint alone. `None` when neither matches.
     ///
     /// # Errors
     /// When the directory or a file can't be read, or the logs add up to
@@ -208,25 +235,40 @@ impl<'a> LogSet<'a> {
         directory: &Path,
         header: &crate::Header,
     ) -> std::io::Result<Option<LogSet<'static>>> {
-        let names: Vec<String> = std::fs::read_dir(directory)?
-            .filter_map(Result::ok)
-            .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .collect();
-        for base in LogName::base_names(names.iter().map(String::as_str)) {
-            let set = LogSet::from_directory(directory, &base)?;
-            let checkpoint_matches = matches!(
-                set.checkpoint(),
-                Some(Ok(checkpoint)) if checkpoint.signature == header.log_signature
-            );
-            let log_matches = set.logs.iter().any(|entry| {
-                super::LogFileHeader::parse(&entry.bytes)
-                    .is_ok_and(|log| log.signature == header.log_signature)
-            });
-            if checkpoint_matches || log_matches {
-                return Ok(Some(set));
+        let mut fallback = None;
+        for entry in directory_entries(directory)? {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            let Some(base) = name
+                .get(..3)
+                .filter(|base| base.bytes().all(|b| b.is_ascii_alphanumeric()))
+            else {
+                continue;
+            };
+            let Some(kind) = LogName::classify(name, base) else {
+                continue;
+            };
+            if kind == LogName::Spare || !entry.file_type()?.is_file() {
+                continue;
+            }
+            // Probe only the headers. Loading an unrelated stream here
+            // could exhaust the byte limit before reaching the right one.
+            if kind == LogName::Checkpoint {
+                if fallback.is_none()
+                    && Checkpoint::parse(&read_prefix(&entry, CHECKPOINT_BYTES)?)
+                        .is_ok_and(|cp| cp.signature == header.log_signature)
+                {
+                    fallback = Some(base.to_owned());
+                }
+            } else if LogFileHeader::parse(&read_prefix(&entry, HEADER_SIZE as u64)?)
+                .is_ok_and(|log| log.signature == header.log_signature)
+            {
+                return Self::from_directory(directory, base).map(Some);
             }
         }
-        Ok(None)
+        fallback
+            .map(|base| Self::from_directory(directory, &base))
+            .transpose()
     }
 
     /// The checkpoint, parsed, if one was given: an error when it can't be
@@ -272,7 +314,7 @@ impl<'a> LogSet<'a> {
                 },
                 other => LogError::Mismatch(format!("{}: {other}", entry.name)),
             };
-            let header = super::LogFileHeader::parse(&entry.bytes).map_err(named_error)?;
+            let header = LogFileHeader::parse(&entry.bytes).map_err(named_error)?;
             if header.signature != *signature {
                 notes.push(format!(
                     "{}: left out, it belongs to another log stream ({})",
