@@ -29,6 +29,9 @@
   without a replay). SRUM: `read_database_with_options` reads a database already open, such as one
   opened with its logs. A replayed database reads as not dirty. Tested on a real system's dirty
   Windows 11 `SRUDB.dat` from DFIRArtifactMuseum (MIT). (@YamatoSecurity)
+- ESE replay verifies the database attachment and checkpoint before reporting a clean recovery.
+  It rejects mismatched page sizes, bounds recovered file growth and checks record lengths on
+  32-bit readers. Log discovery prefers matching logs over an orphaned checkpoint. (@YamatoSecurity)
 
 ## 1.0.0 - 2026-12-16
 
