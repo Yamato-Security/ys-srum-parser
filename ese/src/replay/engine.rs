@@ -986,7 +986,7 @@ impl<'f> Engine<'f> {
                         .map_err(|problem| format!("{}: {problem}", self.position))?;
                     self.store(root)?;
                 }
-                let last = page.pgno + cpg_primary - 1;
+                let last = page.pgno.saturating_add(cpg_primary).saturating_sub(1);
                 for (pgno, avail) in [(pgno_oe, false), (pgno_ae, true)] {
                     if !self.need_new_page(pgno, dbtime)? {
                         continue;
@@ -1082,9 +1082,17 @@ impl<'f> Engine<'f> {
                 page_flags | PAGE_ROOT | PAGE_LEAF | PAGE_SPACE_TREE,
             );
             oe.set_external_header(&[&[0u8; 16]]).map_err(fail)?;
-            let secondary = extent_node(pgno_secondary_first + cpg_secondary - 1, cpg_secondary);
+            let secondary = extent_node(
+                pgno_secondary_first
+                    .saturating_add(cpg_secondary)
+                    .saturating_sub(1),
+                cpg_secondary,
+            );
             node::insert(&mut oe, 0, &secondary, 0).map_err(fail)?;
-            let primary = extent_node(page.pgno + cpg_primary - 1, cpg_primary);
+            let primary = extent_node(
+                page.pgno.saturating_add(cpg_primary).saturating_sub(1),
+                cpg_primary,
+            );
             let (at, _) = node::seek_geq(&oe, &primary.bookmark(true), true).map_err(fail)?;
             node::insert(&mut oe, at.unwrap_or(1), &primary, 0).map_err(fail)?;
             self.store(oe)?;
@@ -1099,7 +1107,12 @@ impl<'f> Engine<'f> {
             ae.set_external_header(&[&[0u8; 16]]).map_err(fail)?;
             let count = cpg_secondary.saturating_sub(2);
             if count != 0 {
-                let secondary = extent_node(pgno_secondary_first + cpg_secondary - 1, count);
+                let secondary = extent_node(
+                    pgno_secondary_first
+                        .saturating_add(cpg_secondary)
+                        .saturating_sub(1),
+                    count,
+                );
                 node::insert(&mut ae, 0, &secondary, 0).map_err(fail)?;
             }
             for &(last, count) in extents.iter().rev() {
@@ -1409,12 +1422,12 @@ fn convert_extents(cpg_primary: u32, pgno_fdp: u32, avail: u32) -> Vec<(u32, u32
     let mut bit = 0x8000_0000u32;
     let mut pgno;
     if cpg_primary.saturating_sub(1) > SMALL {
-        pgno = pgno_fdp + cpg_primary - 1;
+        pgno = pgno_fdp.wrapping_add(cpg_primary).wrapping_sub(1);
         let count = cpg_primary - SMALL - 1;
         extents.push((pgno, count));
-        pgno -= count;
+        pgno = pgno.wrapping_sub(count);
     } else {
-        pgno = pgno_fdp + SMALL;
+        pgno = pgno_fdp.wrapping_add(SMALL);
         while bit != 0 && extents.is_empty() {
             if bit & avail != 0 {
                 extents.push((pgno, 1));
@@ -1425,11 +1438,13 @@ fn convert_extents(cpg_primary: u32, pgno_fdp: u32, avail: u32) -> Vec<(u32, u32
     }
     while bit != 0 {
         if bit & avail != 0 {
-            let last = extents.len() - 1;
-            let (prev_last, prev_count) = extents[last];
-            let first = prev_last - prev_count + 1;
+            let last = extents.len().saturating_sub(1);
+            let Some(&(prev_last, prev_count)) = extents.get(last) else {
+                break;
+            };
+            let first = prev_last.wrapping_sub(prev_count).wrapping_add(1);
             if first.wrapping_sub(1) == pgno {
-                extents[last].1 += 1;
+                extents[last].1 = prev_count.wrapping_add(1);
             } else {
                 extents.push((pgno, 1));
             }

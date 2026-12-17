@@ -765,9 +765,15 @@ fn move_nodes(
         }
         dest_iline += 1;
         let after = split.iline_oper + 1;
-        bulk_copy(split, &mut dest_iline, after, split.clines - after)?;
+        let rest = split
+            .clines
+            .checked_sub(after)
+            .ok_or("an operation after the split's last line")?;
+        bulk_copy(split, &mut dest_iline, after, rest)?;
         if src_redo {
-            let count = split.clines - split.iline_first_moved - insert_count;
+            let count = (split.clines - split.iline_first_moved)
+                .checked_sub(insert_count)
+                .ok_or("an insert past the split's lines")?;
             node::bulk_delete(src, split.iline_first_moved, count)?;
         }
         if split.kind != SPLIT_APPEND {

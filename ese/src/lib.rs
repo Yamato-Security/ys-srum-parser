@@ -62,6 +62,7 @@ mod compression;
 mod header;
 pub mod log;
 mod long_value;
+mod lz4;
 mod page;
 mod pager;
 mod record;
@@ -80,6 +81,10 @@ pub use schema::{Column, ColumnKind, ColumnType, Index, Table};
 pub use value::{Value, ValueState};
 
 use pager::Pages;
+
+/// A leaf entry of a B+-tree: its whole key and its data
+/// ([`Database::tree_entries`]).
+pub type TreeEntry = (Vec<u8>, Vec<u8>);
 
 /// This crate's version, for records of what parsed them.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -203,6 +208,20 @@ impl<'a> Database<'a> {
             replay: Some(report),
             pages,
         })
+    }
+
+    /// The live entries of the leaves of the B+-tree whose root is page
+    /// `root` (a table's, an index's or a long value tree's), in key order,
+    /// as (whole key, data), and the damage met. Deleted entries are left
+    /// out. For checking a replay against a recovered copy, and debugging.
+    #[must_use]
+    pub fn tree_entries(&self, root: u32) -> (Vec<TreeEntry>, Vec<String>) {
+        let mut cursor = btree::Cursor::new(&self.pages, root);
+        let entries = cursor
+            .by_ref()
+            .map(|entry| (entry.node.key(), entry.node.data.to_vec()))
+            .collect();
+        (entries, cursor.problems)
     }
 
     /// A copy of the database file with the pages the log replay changed,

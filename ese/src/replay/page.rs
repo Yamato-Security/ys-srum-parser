@@ -328,7 +328,11 @@ impl PageBuf {
         }
         let start = self.header_size() + self.tag_ib(itag)?;
         let end = start + cb;
-        let tags_start = self.bytes.len() - TAG_SIZE * self.itag_mic_free();
+        let tags_start = self
+            .bytes
+            .len()
+            .checked_sub(TAG_SIZE * self.itag_mic_free())
+            .ok_or_else(|| format!("page {}: its tags do not fit", self.number))?;
         if end > tags_start {
             return Err(format!(
                 "page {}: tag {itag} locates bytes outside the page's data",

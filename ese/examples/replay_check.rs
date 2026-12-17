@@ -113,6 +113,7 @@ fn main() -> ExitCode {
             }
         }
     }
+    failed |= !compare_trees(&db, &recovered);
     if db.tables.len() != recovered.tables.len() {
         failed = true;
         println!(
@@ -127,4 +128,37 @@ fn main() -> ExitCode {
     } else {
         ExitCode::SUCCESS
     }
+}
+
+/// Compare every tree's live leaf entries, indexes and long values
+/// included; whether all are equal.
+fn compare_trees(db: &Database, recovered: &Database) -> bool {
+    let mut equal = true;
+    let mut trees = 0usize;
+    for table in &recovered.tables {
+        let mut roots = vec![("rows".to_owned(), table.root_page)];
+        if let Some(root) = table.long_value_root {
+            roots.push(("long values".to_owned(), root));
+        }
+        for index in &table.indexes {
+            roots.push((format!("index {}", index.name), index.root_page));
+        }
+        for (what, root) in roots {
+            trees += 1;
+            let (expected, _) = recovered.tree_entries(root);
+            let (got, _) = db.tree_entries(root);
+            if expected != got {
+                equal = false;
+                println!(
+                    "{} {what} (page {root}): {} entries recovered by Windows, {} replayed: \
+                     DIFFERENT",
+                    table.name,
+                    expected.len(),
+                    got.len()
+                );
+            }
+        }
+    }
+    println!("{trees} trees compared entry by entry");
+    equal
 }

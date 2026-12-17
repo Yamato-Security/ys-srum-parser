@@ -218,6 +218,18 @@ impl<'a> LogSet<'a> {
         let mut files = Vec::new();
         let mut notes = Vec::new();
         for entry in &self.logs {
+            let spare = entry
+                .name
+                .get(..3)
+                .and_then(|base| LogName::classify(&entry.name, base))
+                == Some(LogName::Spare);
+            if spare {
+                notes.push(format!(
+                    "{}: left out, a spare log file is not part of the log stream",
+                    entry.name
+                ));
+                continue;
+            }
             let file = LogFile::parse(&entry.bytes).map_err(|error| match error {
                 LogError::Corrupt { at, reason } => LogError::Corrupt {
                     at,
