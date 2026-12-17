@@ -197,9 +197,9 @@ impl<'a> LogSet<'a> {
 
     /// The log stream of the database whose header is `header`, among the
     /// files of `directory`: of the base names with log or checkpoint files
-    /// there (`SRU`, `MSS`, `V01`, `edb`, ...), the one whose checkpoint or
-    /// newest log carries the database's log signature. `None` when no base
-    /// name does.
+    /// there (`SRU`, `MSS`, `V01`, `edb`, ...), the first whose checkpoint or
+    /// one of whose logs carries the database's log signature. `None` when
+    /// no base name does.
     ///
     /// # Errors
     /// When the directory or a file can't be read, or the logs add up to

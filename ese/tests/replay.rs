@@ -172,7 +172,14 @@ fn replay_matches_windows_recovery_in_every_scenario() {
         let report = db.replay.clone().unwrap();
         let recovered = Database::open(&scenario.recovered).unwrap();
         match &report.outcome {
-            ReplayOutcome::Applied => {}
+            ReplayOutcome::Applied => {
+                assert!(!db.dirty(), "{name}");
+                assert!(
+                    !db.problems.iter().any(|p| p.contains("dirty shutdown")),
+                    "{name}: {:?}",
+                    db.problems
+                );
+            }
             ReplayOutcome::NotNeeded(_) => assert!(
                 name.contains("clean"),
                 "{name}: no replay for a dirty database: {report}"
@@ -289,7 +296,17 @@ fn missing_or_foreign_logs_are_refused_with_the_reason() {
         matches!(report.outcome, ReplayOutcome::Refused(_)),
         "{report}"
     );
-    // Refused, the database reads as the file is.
+    // Refused, the database reads as the file is, still dirty, and says why.
+    assert!(db.dirty());
+    assert!(
+        db.problems.iter().any(|p| p.starts_with("dirty shutdown"))
+            && db
+                .problems
+                .iter()
+                .any(|p| p.starts_with("log replay refused")),
+        "{:?}",
+        db.problems
+    );
     let plain = Database::open(&scenario.database).unwrap();
     assert_eq!(table_rows(&db), table_rows(&plain));
 }

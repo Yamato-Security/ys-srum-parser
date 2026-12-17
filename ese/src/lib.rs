@@ -128,7 +128,8 @@ pub struct Database<'a> {
     /// The tables the catalog defines, in catalog order (by object
     /// identifier), the catalog itself (`MSysObjects`) first.
     pub tables: Vec<Table>,
-    /// Damage met opening the database and reading its catalog.
+    /// Damage met opening the database and reading its catalog, and why a
+    /// log replay was refused.
     pub problems: Vec<String>,
     /// What the transaction log replay did, when the database was opened
     /// with its logs ([`Database::open_with_logs`]).
@@ -200,7 +201,11 @@ impl<'a> Database<'a> {
             // The dirty state is answered by the replay.
             problems.retain(|problem| !problem.starts_with("dirty shutdown"));
         }
-        problems.push(report.to_string());
+        // A refused replay leaves changes missing: a problem, besides the
+        // dirty state. What an applied replay did is in `replay`.
+        if matches!(report.outcome, ReplayOutcome::Refused(_)) {
+            problems.push(report.to_string());
+        }
         let (tables, catalog_problems) = catalog::read(&pages);
         problems.extend(catalog_problems);
         Ok(Self {
