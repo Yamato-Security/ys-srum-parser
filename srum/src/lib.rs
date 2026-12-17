@@ -391,8 +391,9 @@ pub struct Srum {
     pub ids: Vec<Id>,
     /// Every table of the database, with how many rows it gave.
     pub tables: Vec<TableInfo>,
-    /// Whether the database was not shut down cleanly: changes still only in
-    /// the transaction logs (`SRU*.log`) are missing.
+    /// Whether the database was not shut down cleanly and its transaction
+    /// logs (`SRU*.log`) were not replayed: changes still only in them are
+    /// missing.
     pub dirty: bool,
     /// Damage in the database, and ids the map doesn't resolve.
     pub problems: Vec<String>,
@@ -434,8 +435,16 @@ pub fn read_with(data: &[u8], context: &Context) -> Result<Srum, Error> {
 /// When it isn't an ESE database.
 pub fn read_with_options(data: &[u8], context: &Context, options: &Options) -> Result<Srum, Error> {
     let db = Database::open(data).map_err(|e| Error(e.to_string()))?;
+    Ok(read_database_with_options(&db, context, options))
+}
+
+/// [`read_with_options`] on a database already open: one opened with its
+/// transaction logs ([`ese::Database::open_with_logs`]) reads with the
+/// changes still only in its logs replayed.
+#[must_use]
+pub fn read_database_with_options(db: &Database, context: &Context, options: &Options) -> Srum {
     let mut problems = db.problems.clone();
-    let ids = IdMap::read(&db, &mut problems);
+    let ids = IdMap::read(db, &mut problems);
     let mut entries = Vec::new();
     let mut tables = Vec::new();
     let mut unresolved = 0usize;
@@ -476,13 +485,13 @@ pub fn read_with_options(data: &[u8], context: &Context, options: &Options) -> R
             "{unresolved} AppId / UserId values are not in SruDbIdMapTable"
         ));
     }
-    Ok(Srum {
+    Srum {
         entries,
         ids: ids.into_sorted(),
         tables,
-        dirty: db.header.state == ese::DatabaseState::DirtyShutdown,
+        dirty: db.dirty(),
         problems,
-    })
+    }
 }
 
 /// A provider table: one with the common columns.

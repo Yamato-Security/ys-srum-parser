@@ -242,6 +242,15 @@ impl<'a> Database<'a> {
         ))
     }
 
+    /// Whether changes still only in the transaction logs may be missing:
+    /// the database was left in a dirty shutdown and its logs were not
+    /// replayed.
+    #[must_use]
+    pub fn dirty(&self) -> bool {
+        self.header.state == DatabaseState::DirtyShutdown
+            && !self.replay.as_ref().is_some_and(ReplayReport::applied)
+    }
+
     /// Pages in the file after the header and its shadow.
     #[must_use]
     pub fn page_count(&self) -> u32 {

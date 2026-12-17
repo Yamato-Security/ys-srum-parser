@@ -195,6 +195,40 @@ impl<'a> LogSet<'a> {
         Ok(set)
     }
 
+    /// The log stream of the database whose header is `header`, among the
+    /// files of `directory`: of the base names with log or checkpoint files
+    /// there (`SRU`, `MSS`, `V01`, `edb`, ...), the one whose checkpoint or
+    /// newest log carries the database's log signature. `None` when no base
+    /// name does.
+    ///
+    /// # Errors
+    /// When the directory or a file can't be read, or the logs add up to
+    /// more than [`MAX_LOG_BYTES`].
+    pub fn for_database(
+        directory: &Path,
+        header: &crate::Header,
+    ) -> std::io::Result<Option<LogSet<'static>>> {
+        let names: Vec<String> = std::fs::read_dir(directory)?
+            .filter_map(Result::ok)
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        for base in LogName::base_names(names.iter().map(String::as_str)) {
+            let set = LogSet::from_directory(directory, &base)?;
+            let checkpoint_matches = matches!(
+                set.checkpoint(),
+                Some(Ok(checkpoint)) if checkpoint.signature == header.log_signature
+            );
+            let log_matches = set.logs.iter().any(|entry| {
+                super::LogFileHeader::parse(&entry.bytes)
+                    .is_ok_and(|log| log.signature == header.log_signature)
+            });
+            if checkpoint_matches || log_matches {
+                return Ok(Some(set));
+            }
+        }
+        Ok(None)
+    }
+
     /// The checkpoint, parsed, if one was given: an error when it can't be
     /// parsed.
     #[must_use]

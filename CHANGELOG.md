@@ -24,6 +24,11 @@
   (`Header::database_signature`, `log_signature`, `consistent_position`, `attach_position`,
   `log_generations_required`, `log_generation_committed`, `format_update_minor`), and
   `Database::tree_entries`, a tree's live leaf entries. (@YamatoSecurity)
+- ESE: `LogSet::for_database` finds a database's logs and checkpoint in a folder by their log
+  signature, and `Database::dirty` says whether changes may still be missing (a dirty shutdown
+  without a replay). SRUM: `read_database_with_options` reads a database already open, such as one
+  opened with its logs. A replayed database reads as not dirty. Tested on a real system's dirty
+  Windows 11 `SRUDB.dat` from DFIRArtifactMuseum (MIT). (@YamatoSecurity)
 
 ## 1.0.0 - 2026-12-16
 
