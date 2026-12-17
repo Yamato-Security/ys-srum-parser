@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-17
 
 ### Added
 - ESE: transaction logs and soft recovery in memory. `ese::log` reads checkpoint files and log

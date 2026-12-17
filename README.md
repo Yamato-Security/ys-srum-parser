@@ -80,7 +80,7 @@ if srum.dirty {
 
 Use it from Cargo by commit (the crates are named after the repository, `ys-srum-parser` and
 `ys-srum-parser-ese`, and keep their library names, `srum` and `ese`; they are not published, and
-their versions are the fork's own: 1.0.0 since the rename; Rust 1.99, edition 2024):
+their versions are the fork's own, starting at 1.0.0 with the rename; Rust 1.99, edition 2024):
 
 ```toml
 srum = { package = "ys-srum-parser", git = "https://github.com/Yamato-Security/ys-srum-parser", rev = "<commit>" }

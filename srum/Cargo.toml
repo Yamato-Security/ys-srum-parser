@@ -1,6 +1,6 @@
 [package]
 name = "ys-srum-parser"
-version = "1.0.0"
+version = "1.1.0"
 authors = ["Florian Amette", "Zach Mathis (@yamatosecurity)"]
 # Yamato Security's fork of the upstream crate (https://github.com/Sootmark/srum): not published
 # under the upstream name.
@@ -18,7 +18,7 @@ include = ["/src", "/README.md", "/LICENSE-APACHE", "/LICENSE-MIT"]
 name = "srum"
 
 [dependencies]
-ese = { package = "ys-srum-parser-ese", path = "../ese", version = "1.0" }
+ese = { package = "ys-srum-parser-ese", path = "../ese", version = "1.1" }
 
 [dev-dependencies]
 # gzip, for the test databases stored compressed.
