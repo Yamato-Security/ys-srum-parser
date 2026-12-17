@@ -115,6 +115,9 @@ pub(crate) struct Engine<'f> {
     header: &'f Header,
     /// The database's number in the log stream, while attached.
     pub(crate) dbid: Option<u8>,
+    /// An ESE instance can share its log stream across multiple databases.
+    /// Retain the match even when this database is detached later.
+    matched_database: bool,
     pub(crate) sessions: BTreeMap<u16, Session>,
     /// Whether the database may hold pages flushed from later log records
     /// (the generation replayed is at most `lGenMaxRequired`).
@@ -144,6 +147,7 @@ impl<'f> Engine<'f> {
             max_overlay_bytes: options.max_overlay_bytes,
             header,
             dbid: None,
+            matched_database: false,
             sessions: BTreeMap::new(),
             future_logs: true,
             position: LogPosition::default(),
@@ -427,6 +431,7 @@ impl<'f> Engine<'f> {
             } => {
                 if database_signature == self.header.database_signature {
                     self.dbid = Some(dbid);
+                    self.matched_database = true;
                 } else if self.dbid == Some(dbid) {
                     self.dbid = None;
                 }
@@ -1489,6 +1494,7 @@ impl PageBuf {
 /// Where replay starts and the logs it reads, after checking they fit.
 struct Plan<'s> {
     start: LogPosition,
+    initial_dbid: Option<u8>,
     files: Vec<LogFile<'s>>,
     notes: Vec<String>,
 }
@@ -1571,17 +1577,69 @@ fn plan<'s>(header: &Header, logs: &'s LogSet<'_>) -> Result<Plan<'s>, String> {
         .into_iter()
         .filter(|file| file.generation() >= start.generation)
         .collect();
-    for pair in files.windows(2) {
-        crate::log::set::check_sequence(&pair[0], &pair[1]).map_err(|error| error.to_string())?;
-    }
-    if files.first().map(LogFile::generation) != Some(start.generation) {
-        return Err(format!("log generation {:#X} is missing", start.generation));
-    }
+    let initial_dbid = validate_range(header, &files, start, checkpoint.as_ref())?;
     Ok(Plan {
         start,
+        initial_dbid,
         files,
         notes,
     })
+}
+
+/// Check the required generations before applying any changes. A missing
+/// initial database ID is allowed if the database is attached during redo.
+fn validate_range(
+    header: &Header,
+    files: &[LogFile<'_>],
+    start: LogPosition,
+    checkpoint: Option<&Checkpoint>,
+) -> Step<Option<u8>> {
+    for pair in files.windows(2) {
+        crate::log::set::check_sequence(&pair[0], &pair[1]).map_err(|error| error.to_string())?;
+    }
+    let Some(first) = files
+        .first()
+        .filter(|file| file.generation() == start.generation)
+    else {
+        return Err(format!("log generation {:#X} is missing", start.generation));
+    };
+    for file in files {
+        if file.header.page_size != header.page_size {
+            return Err(format!(
+                "log generation {:#X} has page size {}, the database uses {}",
+                file.generation(),
+                file.header.page_size,
+                header.page_size
+            ));
+        }
+    }
+    if start > first.end()
+        || (start.sector < first.header.header_sectors && (start.sector != 0 || start.offset != 0))
+        || usize::from(start.offset) >= crate::log::SEGMENT_SIZE
+    {
+        return Err(format!(
+            "checkpoint {start} is outside the log data ending at {}",
+            first.end()
+        ));
+    }
+    if let Some(last) = files.last()
+        && header.attach_position >= last.end()
+    {
+        return Err(format!(
+            "log stream ends at {} before the database attachment at {}",
+            last.end(),
+            header.attach_position
+        ));
+    }
+    // A checkpoint later than the required generation can describe a
+    // different set of attached databases. Use the first log in that case.
+    let attachments = checkpoint
+        .filter(|cp| cp.checkpoint == start && !cp.attachments.is_empty())
+        .map_or(&first.header.attachments, |cp| &cp.attachments);
+    Ok(attachments
+        .iter()
+        .find(|attachment| attachment.database_signature == header.database_signature)
+        .map(|attachment| attachment.dbid))
 }
 
 /// Replay `logs` onto the pages of database `file` (its header parsed):
@@ -1608,6 +1666,16 @@ pub(crate) fn replay(
     if header.from_shadow {
         return refused("the database header was read from its shadow copy".into());
     }
+    let page_size = header.page_size as usize;
+    if file.len() < 2 * page_size || !file.len().is_multiple_of(page_size) {
+        return refused("the database has incomplete header pages or a partial last page".into());
+    }
+    if crate::bytes::u32_at(file, 0) != Some(crate::checksum::header(&file[..page_size])) {
+        return refused("the database header checksum is invalid".into());
+    }
+    if !header.database_signature.is_set() {
+        return refused("the database header has no database signature".into());
+    }
     if !header.log_signature.is_set() {
         return refused("the database header has no log signature".into());
     }
@@ -1618,21 +1686,8 @@ pub(crate) fn replay(
     let mut engine = Engine::new(file, header, options);
     engine.report.notes = plan.notes;
     engine.report.start = Some(plan.start);
-    // Attachments in force at the start: the checkpoint's, else the first
-    // log's.
-    let attachments = match logs.checkpoint() {
-        Some(Ok(checkpoint))
-            if checkpoint.signature == header.log_signature
-                && !checkpoint.attachments.is_empty() =>
-        {
-            checkpoint.attachments
-        }
-        _ => plan.files[0].header.attachments.clone(),
-    };
-    engine.dbid = attachments
-        .iter()
-        .find(|attachment| attachment.database_signature == header.database_signature)
-        .map(|attachment| attachment.dbid);
+    engine.dbid = plan.initial_dbid;
+    engine.matched_database = plan.initial_dbid.is_some();
     match run(&mut engine, &plan.files, plan.start, options) {
         Ok(()) => {}
         Err(reason) => {
@@ -1672,6 +1727,11 @@ fn run(
             if position < start {
                 continue;
             }
+            // A checkpoint at a sector boundary can precede padding.
+            // An intra-sector checkpoint must be a real record boundary.
+            if engine.report.records == 0 && start.offset != 0 && position != start {
+                return Err(format!("checkpoint {start} is not a record boundary"));
+            }
             engine.report.records += 1;
             if engine.report.records > options.max_records {
                 return Err(format!(
@@ -1689,6 +1749,12 @@ fn run(
         if let Some(time) = file.segment_time(last_sector) {
             last_time = Some(time);
         }
+    }
+    if engine.report.records == 0 {
+        return Err(format!("no records at or after the replay start {start}"));
+    }
+    if !engine.matched_database {
+        return Err("no attachment in these logs matches the database signature".into());
     }
     engine.position = end;
     engine.end_all_sessions()?;

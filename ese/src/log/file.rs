@@ -236,7 +236,11 @@ impl<'a> LogFile<'a> {
     /// When the header can't be used, the file is shorter than its header
     /// says, or a segment is damaged beyond what ESE itself repairs.
     pub fn parse(bytes: &'a [u8]) -> Result<Self, LogError> {
-        let header = LogFileHeader::parse(bytes)?;
+        Self::from_header(bytes, LogFileHeader::parse(bytes)?)
+    }
+
+    /// Check the body only after the caller has identified the log stream.
+    pub(super) fn from_header(bytes: &'a [u8], header: LogFileHeader) -> Result<Self, LogError> {
         let size = header.file_size();
         if bytes.len() < size {
             return Err(LogError::TooShort {

@@ -208,35 +208,30 @@ pub(crate) fn recovered_file(
             dbtime = dbtime.max(time);
         }
     }
-    for copy_at in [0, page_size] {
-        let Some(page) = copy.get_mut(copy_at..copy_at + page_size) else {
-            continue;
-        };
-        if crate::bytes::u32_at(page, 4) != Some(crate::header::SIGNATURE) {
-            continue;
-        }
-        page[HEADER_DBTIME..HEADER_DBTIME + 8].copy_from_slice(&dbtime.to_le_bytes());
-        page[HEADER_STATE..HEADER_STATE + 4].copy_from_slice(&STATE_CLEAN_SHUTDOWN.to_le_bytes());
-        let end = report.end.unwrap_or_default();
-        page[HEADER_CONSISTENT_POSITION..HEADER_CONSISTENT_POSITION + 2]
-            .copy_from_slice(&end.offset.to_le_bytes());
-        page[HEADER_CONSISTENT_POSITION + 2..HEADER_CONSISTENT_POSITION + 4]
-            .copy_from_slice(&end.sector.to_le_bytes());
-        page[HEADER_CONSISTENT_POSITION + 4..HEADER_CONSISTENT_POSITION + 8]
-            .copy_from_slice(&end.generation.to_le_bytes());
-        if let Some(time) = report.last_time {
-            page[HEADER_CONSISTENT_TIME..HEADER_CONSISTENT_TIME + 8]
-                .copy_from_slice(&time.to_raw());
-        }
-        for at in [
-            HEADER_GEN_MIN_REQUIRED,
-            HEADER_GEN_MAX_REQUIRED,
-            HEADER_GEN_MAX_COMMITTED,
-        ] {
-            page[at..at + 4].fill(0);
-        }
-        let sum = crate::checksum::header(page);
-        page[..4].copy_from_slice(&sum.to_le_bytes());
+    // Replay verified the primary header. Never re-seal damaged or
+    // out-of-date fields from the shadow as a valid clean header.
+    let page = &mut copy[..page_size];
+    page[HEADER_DBTIME..HEADER_DBTIME + 8].copy_from_slice(&dbtime.to_le_bytes());
+    page[HEADER_STATE..HEADER_STATE + 4].copy_from_slice(&STATE_CLEAN_SHUTDOWN.to_le_bytes());
+    let end = report.end.unwrap_or_default();
+    page[HEADER_CONSISTENT_POSITION..HEADER_CONSISTENT_POSITION + 2]
+        .copy_from_slice(&end.offset.to_le_bytes());
+    page[HEADER_CONSISTENT_POSITION + 2..HEADER_CONSISTENT_POSITION + 4]
+        .copy_from_slice(&end.sector.to_le_bytes());
+    page[HEADER_CONSISTENT_POSITION + 4..HEADER_CONSISTENT_POSITION + 8]
+        .copy_from_slice(&end.generation.to_le_bytes());
+    if let Some(time) = report.last_time {
+        page[HEADER_CONSISTENT_TIME..HEADER_CONSISTENT_TIME + 8].copy_from_slice(&time.to_raw());
     }
+    for at in [
+        HEADER_GEN_MIN_REQUIRED,
+        HEADER_GEN_MAX_REQUIRED,
+        HEADER_GEN_MAX_COMMITTED,
+    ] {
+        page[at..at + 4].fill(0);
+    }
+    let sum = crate::checksum::header(page);
+    page[..4].copy_from_slice(&sum.to_le_bytes());
+    copy.copy_within(..page_size, page_size);
     copy
 }

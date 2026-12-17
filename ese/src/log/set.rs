@@ -240,7 +240,8 @@ impl<'a> LogSet<'a> {
 
     /// The log files of log signature `signature`, parsed, in generation
     /// order, and notes on the files left out (other signatures). Every
-    /// file must parse, and generations must not repeat.
+    /// header must parse. Only matching log bodies are checked, and
+    /// generations must not repeat.
     ///
     /// # Errors
     /// When a file of the stream can't be parsed or two files have the same
@@ -264,20 +265,22 @@ impl<'a> LogSet<'a> {
                 ));
                 continue;
             }
-            let file = LogFile::parse(&entry.bytes).map_err(|error| match error {
+            let named_error = |error| match error {
                 LogError::Corrupt { at, reason } => LogError::Corrupt {
                     at,
                     reason: format!("{}: {reason}", entry.name),
                 },
                 other => LogError::Mismatch(format!("{}: {other}", entry.name)),
-            })?;
-            if file.header.signature != *signature {
+            };
+            let header = super::LogFileHeader::parse(&entry.bytes).map_err(named_error)?;
+            if header.signature != *signature {
                 notes.push(format!(
                     "{}: left out, it belongs to another log stream ({})",
-                    entry.name, file.header.signature
+                    entry.name, header.signature
                 ));
                 continue;
             }
+            let file = LogFile::from_header(&entry.bytes, header).map_err(named_error)?;
             if let Some(LogName::Generation(named)) = entry
                 .name
                 .get(..3)

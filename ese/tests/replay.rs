@@ -355,3 +355,114 @@ fn damaged_logs_and_pages_never_panic() {
         }
     }
 }
+
+/// Edit one header word while retaining a valid ESE XOR checksum. This
+/// models a valid file from a different acquisition of the same stream.
+fn set_header_word(header: &mut [u8], offset: usize, value: u32) {
+    let get = |pos| u32::from_le_bytes(header[pos..pos + 4].try_into().unwrap());
+    let checksum = get(0) ^ get(offset) ^ value;
+    header[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    header[..4].copy_from_slice(&checksum.to_le_bytes());
+}
+
+/// A refused replay must not mark the database clean, export a recovered
+/// copy, or let any pages of the attempted replay leak into the reader.
+fn assert_refused(scenario: &Scenario, reason: &str) {
+    let logs = scenario.log_set();
+    let db = Database::open_with_logs(&scenario.database, &logs).unwrap();
+    let report = db.replay.as_ref().unwrap();
+    assert!(
+        matches!(&report.outcome, ReplayOutcome::Refused(message) if message.contains(reason)),
+        "expected refusal mentioning {reason:?}, got {report}"
+    );
+    assert!(db.dirty());
+    assert!(db.recovered_file().is_none());
+    let plain = Database::open(&scenario.database).unwrap();
+    assert_eq!(table_rows(&db), table_rows(&plain));
+}
+
+#[test]
+fn a_shared_log_signature_does_not_identify_an_attached_database() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    // Another database can share this instance's logs without having
+    // been attached to the instance anywhere in the available range.
+    for page in scenario
+        .database
+        .as_chunks_mut::<4096>()
+        .0
+        .iter_mut()
+        .take(2)
+    {
+        set_header_word(page, 24, 1);
+    }
+    assert_refused(&scenario, "database signature");
+}
+
+#[test]
+fn a_damaged_database_header_cannot_be_resealed_as_clean() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    scenario.database[24] ^= 1;
+    assert_refused(&scenario, "header checksum");
+}
+
+#[test]
+fn a_damaged_shadow_is_rebuilt_from_the_verified_primary_header() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    scenario.database[4096 + 24] ^= 1;
+    let db = Database::open_with_logs(&scenario.database, &scenario.log_set()).unwrap();
+    let copy = db.recovered_file().unwrap();
+    assert_eq!(&copy[..4096], &copy[4096..8192]);
+}
+
+#[test]
+fn a_log_stream_ending_before_attachment_is_refused() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    for page in scenario
+        .database
+        .as_chunks_mut::<4096>()
+        .0
+        .iter_mut()
+        .take(2)
+    {
+        set_header_word(page, 84, 8);
+    }
+    assert_refused(&scenario, "attach");
+}
+
+#[test]
+fn a_checkpoint_outside_the_record_stream_cannot_skip_redo() {
+    for position in [0xfffe_0000, 0x0001_0001] {
+        let mut scenario = Scenario::load(&fixtures().join("15-fresh-create-4k"));
+        let checkpoint = scenario.logs.get_mut("edb.chk").unwrap();
+        set_header_word(checkpoint, 12, position);
+        assert_refused(&scenario, "checkpoint");
+    }
+}
+
+#[test]
+fn database_and_log_page_sizes_must_agree() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    let log = scenario.logs.get_mut("edb.log").unwrap();
+    let sectors = u32::from(u16::from_le_bytes(log[12..14].try_into().unwrap()));
+    set_header_word(log, 12, (8192 << 16) | sectors);
+    assert_refused(&scenario, "page size");
+}
+
+#[test]
+fn only_matching_log_bodies_are_required_to_be_intact() {
+    let mut scenario = Scenario::load(&fixtures().join("01-inserts-4k"));
+    let mut other = gunzip(&fixtures().join("02-splits-3level-4k/V01.log.gz"));
+    other.truncate(4096); // valid header from a different log stream
+    scenario.logs.insert("edb000ff.log".to_owned(), other);
+    let db = Database::open_with_logs(&scenario.database, &scenario.log_set()).unwrap();
+    let report = db.replay.as_ref().unwrap();
+    assert!(report.applied(), "{report}");
+    assert!(report.notes.iter().any(|s| s.contains("edb000ff.log")));
+    assert_eq!(
+        table_rows(&db),
+        table_rows(&Database::open(&scenario.recovered).unwrap())
+    );
+
+    scenario.logs.get_mut("edb.log").unwrap().truncate(4096);
+    assert_refused(&scenario, "edb.log");
+}
