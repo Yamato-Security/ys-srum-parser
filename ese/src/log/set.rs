@@ -285,7 +285,7 @@ impl<'a> LogSet<'a> {
                 && named != file.generation()
             {
                 return Err(LogError::Mismatch(format!(
-                    "{} holds generation {}, not the one its name says",
+                    "{} holds generation {:#X}, not the one its name says",
                     entry.name,
                     file.generation()
                 )));
@@ -296,7 +296,7 @@ impl<'a> LogSet<'a> {
         for pair in files.windows(2) {
             if pair[0].1.generation() == pair[1].1.generation() {
                 return Err(LogError::Mismatch(format!(
-                    "{} and {} both hold generation {}",
+                    "{} and {} both hold generation {:#X}",
                     pair[0].0,
                     pair[1].0,
                     pair[0].1.generation()
@@ -313,7 +313,7 @@ pub(crate) fn check_sequence(previous: &LogFile, next: &LogFile) -> Result<(), L
     let (p, n) = (&previous.header, &next.header);
     if n.generation != p.generation + 1 {
         return Err(LogError::Mismatch(format!(
-            "generation {} is missing between {} and {}",
+            "generation {:#X} is missing between {:#X} and {:#X}",
             p.generation + 1,
             p.generation,
             n.generation
@@ -324,7 +324,7 @@ pub(crate) fn check_sequence(previous: &LogFile, next: &LogFile) -> Result<(), L
     };
     if !same_second(p.created, n.previous_created) {
         return Err(LogError::Mismatch(format!(
-            "generation {} says its predecessor was created at {:?}, generation {} was created \
+            "generation {:#X} says its predecessor was created at {:?}, generation {:#X} was created \
              at {:?}: not consecutive files of one log stream",
             n.generation,
             n.previous_created.map(|time| time.to_string()),
@@ -337,7 +337,7 @@ pub(crate) fn check_sequence(previous: &LogFile, next: &LogFile) -> Result<(), L
         let accumulated = previous.segments_checksum();
         if accumulated != next.previous_segments_checksum() {
             return Err(LogError::Mismatch(format!(
-                "generation {} records checksum 0x{:016x} for the segments of generation {}, \
+                "generation {:#X} records checksum 0x{:016x} for the segments of generation {:#X}, \
                  they give 0x{accumulated:016x}",
                 n.generation,
                 next.previous_segments_checksum(),

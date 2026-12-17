@@ -150,7 +150,7 @@ impl std::fmt::Display for ReplayReport {
             ReplayOutcome::Applied => {
                 write!(f, "transaction logs replayed")?;
                 if let Some((first, last)) = self.generations {
-                    write!(f, ": generations {first} to {last}")?;
+                    write!(f, ": generations {first:#X} to {last:#X}")?;
                 }
                 if let (Some(first), Some(last)) = (self.first_time, self.last_time) {
                     write!(f, " ({first} to {last})")?;

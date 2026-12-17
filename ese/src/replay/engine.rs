@@ -1542,28 +1542,28 @@ fn plan<'s>(header: &Header, logs: &'s LogSet<'_>) -> Result<Plan<'s>, String> {
     };
     if min_required > 0 && min_required < start.generation {
         notes.push(format!(
-            "the database requires log generation {min_required}, older than the checkpoint's \
-             {}: replay starts there",
+            "the database requires log generation {min_required:#X}, older than the checkpoint's \
+             {:#X}: replay starts there",
             start.generation
         ));
         start = first_data(min_required);
     }
     if start.generation < lowest {
         return Err(format!(
-            "log generation {} (where replay must start) is missing; the oldest found is {lowest}",
+            "log generation {:#X} (where replay must start) is missing; the oldest found is {lowest:#X}",
             start.generation
         ));
     }
     if max_required > highest {
         return Err(format!(
-            "the database requires log generations up to {max_required}, the newest found is \
-             {highest}"
+            "the database requires log generations up to {max_required:#X}, the newest found is \
+             {highest:#X}"
         ));
     }
     if header.log_generation_committed > highest {
         return Err(format!(
-            "the database has committed changes up to log generation {}, the newest found is \
-             {highest}: replaying would lose them",
+            "the database has committed changes up to log generation {:#X}, the newest found is \
+             {highest:#X}: replaying would lose them",
             header.log_generation_committed
         ));
     }
@@ -1575,7 +1575,7 @@ fn plan<'s>(header: &Header, logs: &'s LogSet<'_>) -> Result<Plan<'s>, String> {
         crate::log::set::check_sequence(&pair[0], &pair[1]).map_err(|error| error.to_string())?;
     }
     if files.first().map(LogFile::generation) != Some(start.generation) {
-        return Err(format!("log generation {} is missing", start.generation));
+        return Err(format!("log generation {:#X} is missing", start.generation));
     }
     Ok(Plan {
         start,
