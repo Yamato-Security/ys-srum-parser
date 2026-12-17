@@ -194,11 +194,6 @@ impl std::fmt::Display for RecordType {
     }
 }
 
-/// A field of `bytes` the fixed size guarantees, read as `usize`.
-fn u16_field(bytes: &[u8], at: usize) -> usize {
-    usize::from(u16_at(bytes, at).unwrap_or_default())
-}
-
 /// The size of the record starting `bytes` (`CbLGSizeOfRec`), or why it
 /// can't be known: a type ESE doesn't define or no longer writes, or a
 /// fixed part cut short.
@@ -216,7 +211,10 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
             bytes.len()
         ));
     }
-    let f = |at| u16_field(bytes, at);
+    // A variable part can combine multiple u32 fields. Widen before
+    // adding, then check the entire record size on the host architecture.
+    let f = |at| u64::from(u16_at(bytes, at).unwrap_or_default());
+    let long = |at| u64::from(u32_at(bytes, at).unwrap_or_default());
     let variable = match kind {
         T::FullBackup | T::IncBackup | T::ExtRestore | T::ExtRestore2 | T::Fragment => f(1),
         T::Backup | T::Trace | T::ForceLogRollover => f(3),
@@ -228,18 +226,10 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
         T::AttachDb => f(72),
         T::DetachDb => f(4),
         T::Split => f(LRSPLIT - 6) + f(LRSPLIT - 4) + f(LRSPLIT - 2),
-        T::Split2 => {
-            f(LRSPLIT - 6)
-                + f(LRSPLIT - 4)
-                + f(LRSPLIT - 2)
-                + u32_at(bytes, LRSPLIT + 4).unwrap_or_default() as usize
-        }
+        T::Split2 => f(LRSPLIT - 6) + f(LRSPLIT - 4) + f(LRSPLIT - 2) + long(LRSPLIT + 4),
         T::Merge => f(LRMERGE - 2),
-        T::Merge2 => f(LRMERGE - 2) + u32_at(bytes, LRMERGE + 4).unwrap_or_default() as usize,
-        T::PageMove => {
-            u32_at(bytes, LRPAGE + 56).unwrap_or_default() as usize
-                + u32_at(bytes, LRPAGE + 60).unwrap_or_default() as usize
-        }
+        T::Merge2 => f(LRMERGE - 2) + long(LRMERGE + 4),
+        T::PageMove => long(LRPAGE + 56) + long(LRPAGE + 60),
         T::EmptyTree | T::SetExternalHeader => f(LRNODE),
         T::Delta | T::Delta64 | T::FlagInsert | T::FlagInsertAndReplaceData | T::Undo => {
             f(LRNODE) + f(LRNODE + 2)
@@ -248,7 +238,7 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
         T::Replace | T::ReplaceD => f(LRNODE) & 0x7fff,
         T::UndoInfo => f(LRNODE) + f(LRNODE + 2) + f(LRNODE + 10),
         T::Scrub => f(LRNODE + 8),
-        T::PrepCommit => u32_at(bytes, 3).unwrap_or_default() as usize,
+        T::PrepCommit => long(3),
         T::MacroInfo
         | T::ExtendDb
         | T::CommitCtx
@@ -267,13 +257,11 @@ pub(crate) fn size(bytes: &[u8]) -> Result<usize, String> {
         | T::Ignored16
         | T::Ignored17
         | T::Ignored18
-        | T::Ignored19 => u32_at(bytes, 1).unwrap_or_default() as usize,
+        | T::Ignored19 => long(1),
         T::FragmentBegin => f(5),
         _ => 0,
     };
-    fixed
-        .checked_add(variable)
-        .ok_or_else(|| format!("{kind} record size overflows"))
+    usize::try_from(fixed as u64 + variable).map_err(|_| format!("{kind} record size overflows"))
 }
 
 /// The fields every page operation record starts with (`LRPAGE_`).
@@ -742,7 +730,10 @@ impl<'b> RecordKind<'b> {
             T::RecoveryUndo2 => Self::RecoveryUndo {
                 time: Timestamp::at(bytes, 1),
             },
-            T::Begin | T::Begin0 | T::BeginDt => {
+            // Distributed transactions use a prepare phase that this
+            // replay does not implement. Leave BeginDt with PrepCommit
+            // and PrepRollback for the unsupported-record check.
+            T::Begin | T::Begin0 => {
                 let levels = fixed.u8(3);
                 Self::Begin {
                     procid: fixed.u16(1),
@@ -993,10 +984,15 @@ impl<'b> RecordKind<'b> {
                 objid: fixed.u32(8),
                 dbtime_after: fixed.u64(12),
             },
-            T::ExtendDb => Self::ExtendDb {
-                dbid: fixed.u8(LRIGNORED),
-                pgno_last: u32_at(bytes, LRIGNORED + 1).unwrap_or_default(),
-            },
+            T::ExtendDb => {
+                // LREXTENDDB stores both fields in the variable part of
+                // LRIGNORED. Its five-byte header alone is insufficient.
+                let extension = Fixed(parts.take(5)?);
+                Self::ExtendDb {
+                    dbid: extension.u8(0),
+                    pgno_last: extension.u32(1),
+                }
+            }
             T::SetDbVersion => Self::SetDbVersion { dbid: fixed.u8(1) },
             other => Self::Other(other),
         })
@@ -1304,6 +1300,23 @@ mod tests {
     }
 
     #[test]
+    fn large_combined_lengths_are_rejected_even_on_32_bit_readers() {
+        for (kind, short, long) in [
+            (RecordType::Split2, LRSPLIT - 2, LRSPLIT + 4),
+            (RecordType::Merge2, LRMERGE - 2, LRMERGE + 4),
+            (RecordType::PageMove, LRPAGE + 56, LRPAGE + 60),
+        ] {
+            let mut record = vec![0; kind.fixed_size()];
+            record[0] = kind as u8;
+            record[short] = 1;
+            record[long..long + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+            // Wrapping the two sizes to zero would accept just the fixed
+            // fields and treat the payload as additional records.
+            assert!(RecordKind::decode(&record).is_err(), "{kind}");
+        }
+    }
+
+    #[test]
     fn unknown_obsolete_and_short_records_are_errors() {
         assert!(size(&[200]).is_err());
         assert!(size(&[RecordType::SlvSpaceObsolete as u8]).is_err());
@@ -1314,6 +1327,31 @@ mod tests {
         insert[0] = RecordType::Insert as u8;
         insert[48] = 3;
         assert!(RecordKind::decode(&insert).is_err());
+    }
+
+    #[test]
+    fn an_extension_requires_a_database_id_and_last_page() {
+        let mut record = vec![RecordType::ExtendDb as u8, 5, 0, 0, 0, 1, 42, 0, 0, 0];
+        assert!(matches!(
+            RecordKind::decode(&record),
+            Ok(RecordKind::ExtendDb {
+                dbid: 1,
+                pgno_last: 42
+            })
+        ));
+        for len in 0..5 {
+            record[1] = len;
+            assert!(RecordKind::decode(&record[..LRIGNORED + usize::from(len)]).is_err());
+        }
+    }
+
+    #[test]
+    fn a_distributed_begin_cannot_be_replayed_as_a_local_transaction() {
+        let begin = [RecordType::BeginDt as u8, 3, 0, 0x10, 1, 0, 0, 0];
+        assert!(matches!(
+            RecordKind::decode(&begin),
+            Ok(RecordKind::Other(RecordType::BeginDt))
+        ));
     }
 
     #[test]
