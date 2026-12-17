@@ -14,3 +14,19 @@ The database was copied from a running system (a dirty shutdown): its
 SystemIndex_PropertyStore tree has 235 leaf rows that no branch page on
 disk reaches, only the leaf sibling chain; libesedb's esedbexport reads
 930 rows from it.
+
+srum-win11/ is DFIRArtifactMuseum's dirty Windows 11 SRUM database
+(Windows/SRUM/Win11/RathbunVM/Dirty/, log format 8.4000.90.200) with its
+transaction logs and checkpoint file, under the same licence, from the same
+tree; recovered/SRUDB.dat is the museum's
+Windows/SRUM/Win11/RathbunVM/Clean/SRUDB.dat, the same database after
+recovery. Each file is stored gzip-compressed (gzip -n -9), otherwise
+unmodified; SHA-256 of the uncompressed files:
+
+  b1b0e0e9e95cdc44bc4e9a9671cf0e3dc37cc3ab433c98f4ecbf482965c0f13a  SRUDB.dat
+  b8f0bc1914ba950911530f318bb6a8498a50ecc4649a2d841c44f455905787a5  SRU.chk
+  326ad487a09622ae740df1f96056fa752f0879d3a0032be205d1601f8fc49e88  SRU.log
+  c5fa270a1559ff0c7bf30a1e3dbf05eeafe65c74556d9d1d8eccd6920a140d84  SRU00059.log
+  a03b3edd6bb143a74a420c322f2d2a5bdd9288f4c72c2d9231e710584aeb0062  SRU0005A.log
+  9dcafedfebeccb8e4846e9bb888c4eedfabef27514b4a606b2e682926866a83d  SRU0005B.log
+  f2aeeafe6843aefba35756ffee0eea128b97ec985f852a6c074267a71ceb1696  recovered/SRUDB.dat
